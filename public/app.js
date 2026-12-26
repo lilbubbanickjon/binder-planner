@@ -65,10 +65,10 @@ const pad=n=>'#'+String(n).padStart(4,'0');
 const dex=lang=>D.en.map((n,i)=>({k:i+1,num:i+1,lab:pad(i+1),name:lang==='jp'?D.jp[i]:n,en:n,sp:i+1,grp:GENS.indexOf(i+1)}));
 const set=codes=>codes.flatMap(c=>D.sets[c].map(([s,no,tot,name,r,dx,kind],j)=>({k:s+no,num:no,lab:`${s} ${no}/${tot}`,name,en:name,sp:dx,kind,r,grp:j?-1:codes.indexOf(c),set:s,setName:SETN[s]})));
 const B={
- 'national-en':{kind:'dex',dex:true,loc:'en',t:'National Dex',s:'English',items:dex('en'),groups:GN,gl:'Start each generation on a new page',def:{layout:'4x4',ppb:30,right:true,gennew:false}},
- 'national-jp':{kind:'dex',dex:true,loc:'jp',t:'National Dex',s:'Japanese',jp:true,items:dex('jp'),groups:GN,gl:'Start each generation on a new page',def:{layout:'4x4',ppb:30,right:true,gennew:false}},
- 'base-jungle':{kind:'vintage',t:'Base + Jungle',s:'Top loaders',items:set(['BS','JU']),groups:['Base Set','Jungle'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:true}},
- 'fossil-rocket':{kind:'vintage',t:'Fossil + Rocket',s:'Top loaders',items:set(['FO','TR']),groups:['Fossil','Team Rocket'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:true}}};
+ 'national-en':{sec:'National Dex',kind:'dex',dex:true,loc:'en',t:'National Dex',s:'English',items:dex('en'),groups:GN,gl:'Start each generation on a new page',def:{layout:'4x4',ppb:30,right:true,gennew:false}},
+ 'national-jp':{sec:'National Dex',kind:'dex',dex:true,loc:'jp',t:'National Dex',s:'Japanese',jp:true,items:dex('jp'),groups:GN,gl:'Start each generation on a new page',def:{layout:'4x4',ppb:30,right:true,gennew:false}},
+ 'base-jungle':{sec:'Vintage',kind:'vintage',t:'Base + Jungle',s:'Top loaders',items:set(['BS','JU']),groups:['Base Set','Jungle'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:true}},
+ 'fossil-rocket':{sec:'Vintage',kind:'vintage',t:'Fossil + Rocket',s:'Top loaders',items:set(['FO','TR']),groups:['Fossil','Team Rocket'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:true}}};
 {const old=store.get('have',null),os=store.get('s',null);if(old&&!store.get('have-national-en',null)){store.set('have-national-en',old);if(os)store.set('s-national-en',os)}}
 let cur,S,have,place={},items,picks={},pages=[],vols=[];
 let COLL=null,AN=null,COMPLETE=null,WEIGHTS=null,SETF='',PSTEP=1,INF=new Map(),SETVAR={};
@@ -82,11 +82,13 @@ function analyse(){INF.clear();try{if(!COLL){AN=null;dynamic();return}const o={w
   if(!COMPLETE){COMPLETE=keys;store.set('complete',COMPLETE)}}catch(e){console.error(e);AN=null;toast('Couldn’t read the saved collection — import it again')}dynamic()}
 /* binders built from your collection: complete-set binders and the hits binder */
 function dynamic(){for(const k of Object.keys(B))if(!STATIC.includes(k))delete B[k];SETVAR={};if(!AN)return;
-  for(const loc of ['en','jp']){const keys=[...AN.complete].filter(k=>k.startsWith(loc+'|')&&AN.sets[k]).sort((a,c)=>a.localeCompare(c));if(!keys.length)continue;
-    const its=[];keys.forEach((key,gi)=>{const s=AN.sets[key];for(let n=1;n<=s.total;n++){const name=(COLL.names||{})[key+'|'+n]||'',sp=name?AN.speciesOf(name):0;
-      its.push({k:key+'#'+n,num:n,lab:`${s.set} ${n}/${s.total}`,name:name||'Missing',en:name||`${s.set} ${n}`,sp,kind:sp?undefined:name?'t':'x',grp:n===1?gi:-1,setName:s.set,cs:key})}});
-    for(const c of Object.values(AN.cards)){const m=c.num.match(/^(\d+)\/(\d+)$/);if(m&&+m[1]<=+m[2]&&AN.complete.has(c.key))(SETVAR[c.key+'#'+(+m[1])]||(SETVAR[c.key+'#'+(+m[1])]=[])).push(c.variant)}
-    B['sets-'+loc]={kind:'set',loc,t:'Complete sets',s:loc==='jp'?'Japanese':'English',jp:loc==='jp',items:its,groups:keys.map(k=>AN.sets[k].set),gl:'Start each set on a new page',def:{layout:'3x3',ppb:60,right:true,gennew:true}}}
+  // one binder per complete set, the way they sit on the shelf
+  for(const c of Object.values(AN.cards)){const m=c.num.match(/^(\d+)\/(\d+)$/);if(m&&+m[1]<=+m[2]&&AN.complete.has(c.key))(SETVAR[c.key+'#'+(+m[1])]||(SETVAR[c.key+'#'+(+m[1])]=[])).push(c.variant)}
+  const keys=[...AN.complete].filter(k=>AN.sets[k]).sort((a,c)=>a.localeCompare(c));
+  for(const key of keys){const s=AN.sets[key],loc=s.loc,its=[];
+    for(let n=1;n<=s.total;n++){const name=(COLL.names||{})[key+'|'+n]||'',sp=name?AN.speciesOf(name):0;
+      its.push({k:key+'#'+n,num:n,lab:`${s.set} ${n}/${s.total}`,name:name||'Missing',en:name||`${s.set} ${n}`,sp,kind:sp?undefined:name?'t':'x',grp:n===1?0:-1,setName:s.set,cs:key})}
+    B['set-'+key.toLowerCase().replace(/[^a-z0-9]+/g,'-')]={kind:'set',sec:'Complete sets',loc,t:s.set,s:(loc==='jp'?'Japanese':'English')+' · complete set',jp:loc==='jp',items:its,groups:[s.set],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:false}}}
   const pickOf=(loc,sp)=>{const ch=store.get('pick-national-'+loc,{})[sp],L=AN[loc][sp]||[];return (L.find(o=>o.id===ch)||L[0]||{}).id};
   const hits=Object.values(AN.cards).filter(c=>c.spec&&!c.folder&&!(c.sp&&pickOf(c.loc,c.sp)===c.id)).sort((a,c)=>a.loc.localeCompare(c.loc)||a.set.localeCompare(c.set)||parseInt(a.num)-parseInt(c.num));
   const own=new Set(COLL.C.map(r=>[r[0],r[1],r[3],r[5]].join('|'))),LN={en:'English',jp:'Japanese'};
@@ -95,8 +97,8 @@ function dynamic(){for(const k of Object.keys(B))if(!STATIC.includes(k))delete B
     const bySp=new Set(its.map(x=>x.spName)).size<=6;const gkey=x=>bySp?`${x.spName||'Other'} · ${LN[x.loc]}`:x.setName;
     its.sort((a,c)=>gkey(a).localeCompare(gkey(c))||a.setName.localeCompare(c.setName)||a.num-c.num||a.variant.localeCompare(c.variant));
     const groups=[];for(const x of its){const g=gkey(x);x.grp=groups[groups.length-1]===g?-1:groups.push(g)-1}
-    B['folder-'+fname.toLowerCase().replace(/[^a-z0-9]+/g,'-')]={kind:'folder',t:fname,s:'Dex folder',items:its,groups,gl:'Start each group on a new page',def:{layout:'3x3',ppb:60,right:true,gennew:true}}}
-  if(hits.length){let last='';B.hits={kind:'hits',t:'Hits',s:'Top loaders',items:hits.map(c=>({k:c.id,num:parseInt(c.num)||0,lab:`${c.set} ${c.num}`,name:c.name,en:c.name,sp:c.sp,kind:c.sp?undefined:'t',grp:c.loc!==last?(last=c.loc,c.loc==='en'?0:1):-1,setName:c.set,lbl:[c.label,c.set,c.num.split('/')[0]].filter(Boolean).join(' · ')})),groups:['English','Japanese'],gl:'Start each language on a new page',def:{layout:'2x2',ppb:35,right:true,gennew:true}}}}
+    B['folder-'+fname.toLowerCase().replace(/[^a-z0-9]+/g,'-')]={sec:'Dex folders',kind:'folder',t:fname,s:'Dex folder',items:its,groups,gl:'Start each group on a new page',def:{layout:'3x3',ppb:60,right:true,gennew:true}}}
+  if(hits.length){let last='';B.hits={sec:'Hits',kind:'hits',t:'Hits',s:'Top loaders',items:hits.map(c=>({k:c.id,num:parseInt(c.num)||0,lab:`${c.set} ${c.num}`,name:c.name,en:c.name,sp:c.sp,kind:c.sp?undefined:'t',grp:c.loc!==last?(last=c.loc,c.loc==='en'?0:1):-1,setName:c.set,lbl:[c.label,c.set,c.num.split('/')[0]].filter(Boolean).join(' · ')})),groups:['English','Japanese'],gl:'Start each language on a new page',def:{layout:'2x2',ppb:35,right:true,gennew:true}}}}
 const varShort=o=>o.variant==='Normal'?'':o.variant==='Reverse Holo'?' · RH':/Ball/.test(o.variant)?' · Ball':o.variant==='Holo'&&!o.spec?' · Holo':'';
 const fmt=o=>`${o.label?o.label+' · ':''}${o.set} ${o.num.split('/')[0]}${varShort(o)}`;
 const strip=o=>`${o.label?o.label+' · ':''}${o.num.split('/')[0]}${varShort(o).replace(' · ',' ')} · ${o.set}`;
@@ -174,7 +176,7 @@ function build(){
     const seq=S.right?['cover',...v]:[...v];if(seq.length%2)seq.push(null);
     for(let i=0;i<seq.length;i+=2)h+=`<div class="spread">${[seq[i],seq[i+1]].map(x=>x==='cover'?cover(v,vi):x?pageHTML(x):'<div></div>').join('')}</div>`;
   });
-  const m=$('#m');m.innerHTML=h;m.className=[S.view?'single':'',S.dim?'dim':'',c===3?'c3':'c4',b.jp?'jp':'',AN?'coll':'',(S.show!=='all'||(pop&&SETF))?'filt':''].join(' ');
+  const m=$('#m');m.innerHTML=h;m.className=[S.view?'single':'',S.dim?'dim':'',c<=3?'c3':'c4',c===2?'c2':'',b.jp?'jp':'',AN?'coll':'',(S.show!=='all'||(pop&&SETF))?'filt':''].join(' ');
   const firsts=items.filter(it=>it.grp>=0);
   $('#gens').innerHTML=firsts.map(it=>`<button data-k="${it.k}">${b.dex?`Gen ${it.grp+1} · `:''}${esc(b.groups[it.grp]||'')}<span>p${place[it.k].page}</span></button>`).join('');
   hero();
@@ -263,7 +265,7 @@ function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(C
     const cand=rows.filter(([k,s])=>s.pct>=50&&!AN.complete.has(k)).map(([,s])=>s.set);
     csets=`<details class="acc"${cand.length?' open':''}><summary><span class="t">Complete sets<small>${AN.complete.size} sets — their main-set cards stay in the set binder${cand.length?` · ${cand.length} new candidate${cand.length>1?'s':''}: ${esc(cand.join(', '))}`:''}</small></span>${IC.chev}</summary><div class="in cset"><p>Tick the sets you’re collecting complete. The dex then only suggests their main-set cards as “if spare”. Secret rares are always free.</p><div class="grp">English</div>${grp('en')}<div class="grp">Japanese</div>${grp('jp')}<p style="margin-top:12px"><button class="btn sm pri" id="csave">Save complete sets</button></p></div></details>`}
   $('#spb').innerHTML=`<h3>This binder · ${esc(b.t)} ${esc(b.s)}</h3>
-    <div class="sw"><span class="t">Pockets per page</span><div class="seg" role="radiogroup">${['3x3','3x4','4x4'].map(v=>`<button role="radio" data-layout="${v}" aria-selected="${S.layout===v}">${{'3x3':'9','3x4':'12','4x4':'16'}[v]}</button>`).join('')}</div></div>
+    <div class="sw"><span class="t">Pockets per page</span><div class="seg" role="radiogroup">${['2x2','3x3','3x4','4x4'].map(v=>`<button role="radio" data-layout="${v}" aria-selected="${S.layout===v}">${{'2x2':'4','3x3':'9','3x4':'12','4x4':'16'}[v]}</button>`).join('')}</div></div>
     <label class="sw"><span class="t">Pages per binder<small>Splits into several binders. 0 = one binder.</small></span><input type="number" data-n="ppb" min="0" max="200" step="2" value="${S.ppb}"></label>
     ${sw('right','First page on the right','The inside cover has no pockets',S.right)}${sw('gennew',b.gl,'Leaves a few empty pockets, easier to add later',S.gennew)}
     ${sw('view','One page at a time','Instead of two-page spreads',S.view)}${sw('dim','Silhouettes for cards you don’t own','Otherwise they’re shown faded',S.dim)}
@@ -285,7 +287,7 @@ function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(C
 }
 /* ---------- binder menu & search ---------- */
 function menu(open_){const m=$('#bmenu');m.hidden=!open_;$('#bsw').setAttribute('aria-expanded',open_);if(!open_)return;
-  m.innerHTML=Object.entries(B).map(([k,v])=>{const n=k===cur?have.size:store.get('have-'+k,[]).length,T=v.items.length;return `<a href="#${k}" role="menuitem"${k===cur?' aria-current="page"':''}><b>${esc(v.t)}</b><em>${n.toLocaleString()} / ${T.toLocaleString()}</em><small>${esc(v.s)}</small><span class="mbar"><i style="width:${n*100/T}%"></i></span></a>`}).join('')}
+  let sec='';m.innerHTML=Object.entries(B).map(([k,v])=>{const n=k===cur?have.size:store.get('have-'+k,[]).length,T=v.items.length;const head=v.sec!==sec?`<div class="msec">${esc(sec=v.sec)}</div>`:'';return head+`<a href="#${k}" role="menuitem"${k===cur?' aria-current="page"':''}><b>${esc(v.t)}</b><em>${n.toLocaleString()} / ${T.toLocaleString()}</em><small>${esc(v.s)}</small><span class="mbar"><i style="width:${n*100/T}%"></i></span></a>`}).join('')}
 let qsel=0,qhits=[];
 function search(v){v=v.trim().toLowerCase().replace(/^#0*/,'');const box=$('#qres');if(!v){box.hidden=true;qhits=[];return}
   const isN=/^\d+$/.test(v);
