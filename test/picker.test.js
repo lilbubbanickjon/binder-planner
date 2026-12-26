@@ -11,6 +11,7 @@ test('reads a UTF-16 Dex export and keeps owned cards only', () => {
   assert.equal(x.C.length, 8);                                   // 10 collection rows: Haunter has qty 0, Korean is skipped
   assert.deepEqual(x.skipped, { Korean: 1 });
   assert.equal(x.names['en|Perfect Order|51'], 'Haunter');        // names include unowned cards
+  assert.deepEqual(x.V['en|Perfect Order|51'], ['Normal']);       // versions Dex lists, owned or not
   assert.equal(x.folders['Master Set'].length, 2);
   assert.equal(x.folders.Wishlist.length, 1);
 });

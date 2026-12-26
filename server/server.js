@@ -77,7 +77,7 @@ async function importCSV(buf, source) {
   if (!x.C.length) throw new Error('No owned cards found in that file.');
   return serial(async () => {
     const prev = await readJSON(F.coll, null);
-    const coll = { date: Date.now(), source, C: x.C, folders: x.folders, names: x.names, skipped: x.skipped };
+    const coll = { date: Date.now(), source, C: x.C, folders: x.folders, names: x.names, V: x.V, skipped: x.skipped };
     const summary = { date: coll.date, source, cards: x.C.length, skipped: x.skipped, ...Picker.diff(prev && prev.C, x.C), first: !prev };
     await writeJSON(F.coll, coll);
     const hist = await readJSON(F.imports, []); hist.unshift(summary); await writeJSON(F.imports, hist.slice(0, 52));

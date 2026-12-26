@@ -248,3 +248,25 @@ body.locked{overflow:hidden}.sr{position:absolute;width:1px;height:1px;overflow:
 /* wishlist marker on still-to-find pockets */
 .wish .pk{color:var(--red);font-weight:600}
 .coll .wish:not(.have) :is(.sp,.ic){opacity:.5}
+
+/* complete-set boxes: a list per set, no pages */
+.boxv{width:100%;max-width:880px;display:grid;gap:10px}
+.bx{background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);box-shadow:var(--sh1);overflow:hidden}
+.bx>summary{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;list-style:none}.bx>summary::-webkit-details-marker{display:none}
+.bx>summary .t{flex:1;display:grid}.bx>summary small{color:var(--mute);font-size:13px}
+.bx>summary svg{width:18px;height:18px;transform:rotate(90deg);transition:transform .2s;color:var(--mute)}.bx[open]>summary svg{transform:rotate(-90deg)}
+.bxm{width:min(120px,22vw);height:6px;border-radius:9px;background:var(--surface2);overflow:hidden}.bxm i{display:block;height:100%;background:var(--green)}
+.bl{border-top:1px solid var(--line)}
+.brow{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid var(--line);min-height:48px}.brow:last-child{border-bottom:0}
+.bno{width:34px;flex:none;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;text-align:right}
+.bart{width:34px;height:34px;flex:none;display:grid;place-items:center;overflow:hidden}
+.bart>*{position:static!important;width:34px!important;height:34px!important;margin:0!important;inset:auto!important;font-size:14px!important}
+.bnm{flex:1;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.bvv{flex:none;color:var(--mute);font-size:13px;text-align:right}
+.brow.miss .bnm{color:var(--mute)}.brow.miss>.bvv{color:var(--red)}.brow.miss .bart{opacity:.4;filter:grayscale(1)}
+.where{background:var(--surface2);border-radius:var(--r2);padding:10px 12px}
+@media(max-width:560px){.brow{gap:10px;padding:6px 12px}.bvv{max-width:38%}}
+.bvv{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.vc{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--ink);white-space:nowrap}
+.vc.vx{background:none;color:var(--red);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 45%,transparent)}
+.brow.part .bart{opacity:.75}

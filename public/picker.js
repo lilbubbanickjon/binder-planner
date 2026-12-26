@@ -60,10 +60,12 @@ function folders(rows) {
 function readExport(buf) {
   const rows = parse(decode(buf)), all = compact(rows);
   const C = all.filter(r => r[7] > 0);
-  // names for every numbered card Dex listed (owned or not) — lets set binders label missing pockets
+  // names for every numbered card Dex listed (owned or not) — labels missing cards
   const names = {};
-  for (const r of all) { const m = r[3].match(/^(\d+)\s*\/\s*\d+$/); if (m) names[r[0] + '|' + r[1] + '|' + (+m[1])] = r[4] }
-  return { C, folders: folders(rows), names, skipped: all.skipped, rows: rows.length };
+  // and every version Dex lists for each numbered card, owned or not — the checklist for a master-set box
+  const V = {};
+  for (const r of all) { const m = r[3].match(/^(\d+)\s*\/\s*\d+$/); if (!m) continue; const k = r[0] + '|' + r[1] + '|' + (+m[1]); names[k] = r[4]; const l = V[k] || (V[k] = []); if (!l.includes(r[5])) l.push(r[5]) }
+  return { C, folders: folders(rows), names, V, skipped: all.skipped, rows: rows.length };
 }
 
 /* ---------- ranking ---------- */

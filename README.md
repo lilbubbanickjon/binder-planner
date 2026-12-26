@@ -6,17 +6,21 @@ Single user, self-hosted, no dependencies beyond Node. One container.
 
 ## What's in it
 
-| Binder | Built from |
-|---|---|
-| National Dex · English / Japanese | All 1,025 Pokémon, 4×4 pages |
-| Base + Jungle, Fossil + Rocket | Fixed vintage set lists, 3×3 top loaders |
-| Complete sets · English / Japanese | The sets you tick in Settings › Complete sets |
-| One binder per Dex folder | e.g. your **Master Set** folder (Krabby, Tatsugiri) |
-| Hits | Special rares that aren't the pick for any dex pocket |
+It mirrors how the cards are actually stored:
+
+| In the app | On the shelf | Built from |
+|---|---|---|
+| National Dex · English / Japanese | 16-pocket binders | All 1,025 Pokémon |
+| Base + Jungle, Fossil + Rocket | 9-pocket top-loader folders | Fixed vintage set lists |
+| Showcase | 4-pocket top-loader binder | Each Pokémon's master set (a Dex folder such as **Master Set**: Krabby, Tatsugiri), then the hits: special rares that aren't the pick for a dex pocket |
+| Complete sets · English / Japanese box | Cardboard boxes, set by set | The sets you tick in Settings › Complete sets. Master sets: one of each version (normal, holo, reverse holo, ball and energy reverse holos; not promo stamps), listed per set in number order, no pages. The checklist is every version Dex lists for the card, owned or not |
+| (pull lists) | Bulk boxes, EN and JP, by set | Every pull says where to go: *Bulk EN › Delta Reign*, or *Complete sets EN box* only if you have a spare |
+
+A Dex folder covering a whole set (e.g. your Base Set variants folder) isn't a showcase section: those cards live in their set's binder.
 
 **Rules the picker follows:**
-- Cards listed in a Dex folder belong to that folder's binder.
-- Main-set cards from your complete sets belong in the set binder.
+- Cards listed in a Dex folder belong to the Showcase binder.
+- Main-set cards from your complete sets belong in the complete sets box.
 - The dex only uses either kind if you have a spare.
 - Everything else is ranked by a fit score (SIR 100 · IR 92 · UR/MAR 88 · ex 72 · holo 58 · ball 50 · reverse holo 45 · normal 30, plus a small bonus for kinds you own few of). You can change the scores in Settings.
 

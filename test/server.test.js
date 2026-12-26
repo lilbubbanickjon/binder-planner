@@ -79,7 +79,7 @@ test('upload imports a CSV and returns the weekly summary', async () => {
   assert.equal(r.status, 200, JSON.stringify(s));
   assert.equal(s.cards, 8); assert.deepEqual(s.skipped, { Korean: 1 });
   const c = await (await req('/api/collection')).json();
-  assert.equal(c.C.length, 8); assert.ok(c.folders['Master Set']); assert.ok(c.names);
+  assert.equal(c.C.length, 8); assert.ok(c.folders['Master Set']); assert.ok(c.names); assert.ok(c.V);
   const r2 = await req('/api/import', { method: 'POST', body: Buffer.from('not,a,dex\n1,2,3') });
   assert.equal(r2.status, 400);
 });
