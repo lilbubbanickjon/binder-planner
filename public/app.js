@@ -84,7 +84,7 @@ function analyse(){INF.clear();try{if(!COLL){AN=null;dynamic();return}const o={w
 function dynamic(){for(const k of Object.keys(B))if(!STATIC.includes(k))delete B[k];SETVAR={};if(!AN)return;
   for(const c of Object.values(AN.cards)){const m=c.num.match(/^(\d+)\/(\d+)$/);if(m&&+m[1]<=+m[2]&&AN.complete.has(c.key))(SETVAR[c.key+'#'+(+m[1])]||(SETVAR[c.key+'#'+(+m[1])]=[])).push(c.variant)}
   const pickOf=(loc,sp)=>{const ch=store.get('pick-national-'+loc,{})[sp],L=AN[loc][sp]||[];return (L.find(o=>o.id===ch)||L[0]||{}).id};
-  const hits=Object.values(AN.cards).filter(c=>c.spec&&!c.folder&&!(c.sp&&pickOf(c.loc,c.sp)===c.id)).sort((a,c)=>a.loc.localeCompare(c.loc)||a.set.localeCompare(c.set)||parseInt(a.num)-parseInt(c.num));
+  const hits=Object.values(AN.cards).filter(c=>c.spec&&c.sp&&!c.folder&&!(c.sp&&pickOf(c.loc,c.sp)===c.id)).sort((a,c)=>a.loc.localeCompare(c.loc)||a.set.localeCompare(c.set)||parseInt(a.num)-parseInt(c.num));
   const own=new Set(COLL.C.map(r=>[r[0],r[1],r[3],r[5]].join('|'))),LN={en:'English',jp:'Japanese'};
   // the showcase binder: each Pokémon's master set (a Dex folder), then the hits that didn't make another binder
   const sc=[],sg=[],grpOf=g=>sg[sg.length-1]===g?-1:sg.push(g)-1;
@@ -98,10 +98,16 @@ function dynamic(){for(const k of Object.keys(B))if(!STATIC.includes(k))delete B
   if(sc.length)B.showcase={sec:'Showcase',kind:'showcase',t:'Showcase',s:'Master sets and hits',items:sc,groups:sg,gl:'Start each Pokémon and the hits on a new page',def:{layout:'2x2',ppb:35,right:true,gennew:true}};
   // the complete-set boxes: one per language, set by set in number order
   for(const loc of ['en','jp']){const keys=[...AN.complete].filter(k=>AN.sets[k]&&AN.sets[k].loc===loc).sort((a,c)=>AN.sets[a].set.localeCompare(AN.sets[c].set));if(!keys.length)continue;
-    const its=[],groups=[];
+    const its=[],groups=[],tr={};
+    // trainers and energy among the special cards (numbered past the set) sit behind their set in the box
+    for(const c of Object.values(AN.cards)){if(c.loc!==loc||c.sp||!c.spec||c.folder)continue;const t=tr[c.key+'|'+c.num]||(tr[c.key+'|'+c.num]={c,vars:[]});t.vars.push(c.variant)}
+    const trOf=key=>Object.values(tr).filter(t=>t.c.key===key).sort((a,c)=>parseInt(a.c.num)-parseInt(c.c.num)).map(t=>({k:'tr:'+t.c.key+'|'+t.c.num,num:parseInt(t.c.num)||0,lab:`${t.c.set} ${t.c.num}`,name:t.c.name,en:t.c.name,sp:0,kind:'t',grp:-1,setName:t.c.set,tr:t.vars,trLabel:t.c.label}));
     for(const key of keys){const s=AN.sets[key],g=groups.push(s.set)-1;
       for(let n=1;n<=s.total;n++){const name=(COLL.names||{})[key+'|'+n]||'',sp=name?AN.speciesOf(name):0;
-        its.push({k:key+'#'+n,num:n,lab:`${s.set} ${n}/${s.total}`,name:name||'Unnamed card',en:name||`${s.set} ${n}`,sp,kind:sp?undefined:name?'t':'x',grp:n===1?g:-1,setName:s.set,cs:key})}}
+        its.push({k:key+'#'+n,num:n,lab:`${s.set} ${n}/${s.total}`,name:name||'Unnamed card',en:name||`${s.set} ${n}`,sp,kind:sp?undefined:name?'t':'x',grp:n===1?g:-1,setName:s.set,cs:key})}
+      its.push(...trOf(key))}
+    const rest=Object.keys(tr).map(k=>tr[k].c.key).filter((k,i,a)=>!keys.includes(k)&&a.indexOf(k)===i).sort((a,c)=>a.localeCompare(c)).flatMap(trOf);
+    if(rest.length){rest[0].grp=groups.push('Other trainers & energy')-1;its.push(...rest)}
     B['box-'+loc]={sec:'Boxes',kind:'box',loc,t:'Complete sets',s:loc==='jp'?'Japanese box':'English box',jp:loc==='jp',items:its,groups,gl:'',def:{layout:'4x4',ppb:0,right:true,gennew:true}}}}
 const varShort=o=>o.variant==='Normal'?'':o.variant==='Reverse Holo'?' · RH':/Ball/.test(o.variant)?' · Ball':o.variant==='Holo'&&!o.spec?' · Holo':'';
 const fmt=o=>`${o.label?o.label+' · ':''}${o.set} ${o.num.split('/')[0]}${varShort(o)}`;
@@ -119,11 +125,13 @@ function info_(it){const b=B[cur];
     return {opts,pick,best,st,wish,cls:(pick?'t'+pick.tier:'none')+(st?' '+st:'')+(wish?' wish':''),line:pick?(pick.tier===2?'If spare · ':'')+strip(pick):st==='nocard'?'Ticked, no card':wish?'On your wishlist':''}}
   if(it.lbl)return {vars:[it.lbl],pick:1,st:'',cls:'t0',line:it.lbl};
   if(it.f){const v=it.variant==='Normal'?'':' · '+it.variant.replace('Reverse Holo','RH');return it.owned?{vars:[it.variant],pick:1,st:'',cls:'t1',line:`${it.setName}${v}`}:{vars:[],pick:null,st:'',cls:'none',line:`Missing · ${it.setName}${v}`}}
-  if(b.kind==='box'){const own=(SETVAR[it.k]||[]).filter(BOXV),listed=((COLL.V||{})[it.cs+'|'+it.num]||[]).filter(BOXV),all=[...new Set([...listed,...own])].sort((a,c)=>BVO(a)-BVO(c));
-    const miss=all.filter(x=>!own.includes(x)),tot=all.length||1,have_=all.length?all.length-miss.length:0;
-    return {vars:all,own,miss,tot,got:have_,pick:have_?1:null,full:!miss.length&&all.length>0,st:'',cls:have_?'t1':'none',line:all.length?'':'Not listed in Dex'}}
+  if(b.kind==='box')return boxInfo(it);
   const v=AN.vintage[it.k];return {vars:v||[],pick:v?1:null,st:'',cls:v?'t1':'none',line:v?VAB(v):''};
 }
+function boxInfo(it){if(it.tr)return {vars:it.tr,own:it.tr,miss:[],tot:0,got:0,pick:1,full:true,st:'',cls:'t1',line:''};
+  {const own=(SETVAR[it.k]||[]).filter(BOXV),listed=((COLL.V||{})[it.cs+'|'+it.num]||[]).filter(BOXV),all=[...new Set([...listed,...own])].sort((a,c)=>BVO(a)-BVO(c));
+    const miss=all.filter(x=>!own.includes(x)),tot=all.length||1,have_=all.length?all.length-miss.length:0;
+    return {vars:all,own,miss,tot,got:have_,pick:have_?1:null,full:!miss.length&&all.length>0,st:'',cls:have_?'t1':'none',line:all.length?'':'Not listed in Dex'}}}
 /* what a pocket needs from a given set (or from anywhere, SETF='*') */
 function rel(it,inf,key=SETF){if(!key||!inf)return null;const b=B[cur];
   if(!b.dex){if(have.has(it.k)||!inf.pick)return null;return {k:'fill',o:{num:String(it.num),name:it.name,set:it.setName,variant:'Normal',label:'',vars:inf.vars,tier:1}}}
@@ -198,12 +206,12 @@ function build(){
 }
 function buildBox(){const b=B[cur];pages=[];vols=[];place={};INF.clear();
   const sets=[];items.forEach(it=>{if(it.grp>=0)sets.push({name:b.groups[it.grp],its:[]});sets[sets.length-1].its.push(it)});
-  const row=it=>{const inf=info(it);if(!inf)return '';
-    return `<div class="brow ${inf.full?'own':inf.pick?'part':'miss'}" data-k="${esc(it.k)}"><span class="bno">${it.num}</span><span class="bart">${art(it)}</span><span class="bnm">${esc(it.name)}</span><span class="bvv">${inf.vars.length?inf.vars.map(v=>`<span class="vc${inf.own.includes(v)?'':' vx'}">${esc(BVS(v))}</span>`).join(''):esc(inf.line)}</span></div>`};
+  const row=(it,i,a)=>{const inf=info(it);if(!inf)return '';const sub=it.tr&&(!i||!a[i-1].tr)?`<div class="bsub">${it.cs===undefined&&a.every(x=>x.tr)?'':'Behind the set · '}Trainers &amp; energy</div>`:'';
+    return sub+`<div class="brow ${inf.full?'own':inf.pick?'part':'miss'}${it.tr?' trn':''}" data-k="${esc(it.k)}"><span class="bno">${it.num}</span><span class="bart">${art(it)}</span><span class="bnm">${esc(it.name)}</span><span class="bvv">${it.tr&&a.every(x=>x.tr)?`<span class="vc">${esc(it.setName)}</span>`:''}${it.tr&&it.trLabel?`<span class="vc">${esc(it.trLabel)}</span>`:''}${inf.vars.length?inf.vars.map(v=>`<span class="vc${inf.own.includes(v)?'':' vx'}">${esc(BVS(v))}</span>`).join(''):esc(inf.line)}</span></div>`};
   const f=S.show!=='all';let h='',shown=0;
   sets.forEach((s,i)=>{if(!AN)return;let own=0,tot=0;for(const it of s.its){const x=info(it);own+=x.got;tot+=x.tot}const miss=tot-own,rows=s.its.filter(it=>matches(it,info(it)));
     if(f&&!rows.length)return;shown++;
-    h+=`<details class="bx" id="bx${i}"${f?' open':''}><summary><span class="t"><b>${esc(s.name)}</b><small>${own} of ${tot} cards${miss?` · ${miss} missing`:' · complete'}</small></span><span class="bxm"><i style="width:${own*100/tot}%"></i></span>${IC.chev}</summary><div class="bl">${rows.map(row).join('')}</div></details>`});
+    h+=`<details class="bx" id="bx${i}"${f?' open':''}><summary><span class="t"><b>${esc(s.name)}</b><small>${tot?`${own} of ${tot} cards${miss?` · ${miss} missing`:' · complete'}`:`${s.its.length} card${s.its.length===1?'':'s'} from sets outside the box`}${tot&&s.its.some(x=>x.tr)?` · ${s.its.filter(x=>x.tr).length} trainer${s.its.filter(x=>x.tr).length===1?'':'s'} behind`:''}</small></span><span class="bxm"><i style="width:${tot?own*100/tot:100}%"></i></span>${IC.chev}</summary><div class="bl">${rows.map(row).join('')}</div></details>`});
   if(!shown)h=`<p class="empty-note">${AN?'Nothing to show for this filter.':'Load your Dex collection to see your complete sets.'}</p>`;
   const m=$('#m');m.innerHTML=`<div class="boxv">${h}</div>`;m.className=['boxmode',b.jp?'jp':'',AN?'coll':''].join(' ');
   $('#gens').innerHTML=sets.map((s,i)=>`<button data-bx="bx${i}">${esc(s.name)}</button>`).join('');
@@ -243,8 +251,9 @@ function detail(k){const it=itemOf(k),b=B[cur],inf=info(it),p=place[it.k],dd=$('
   $('#dbody').innerHTML=h;if(!dd.open)dd.showModal()}
 /* ---------- pull panel ---------- */
 const LOCN={en:'EN',jp:'JP'};
-const whereSet=k=>{const [loc,set]=k.split('|');return `${AN.complete.has(k)?'Complete sets '+LOCN[loc]+' box':'Bulk '+LOCN[loc]} › ${set}`};
-const whereOpt=o=>o.key?(o.tier===2&&o.folder?'Showcase binder › '+o.set:whereSet(o.key)):o.set;
+// duplicates always live in bulk; the complete-set boxes and the showcase hold one of each
+const whereSet=k=>{const [loc,set]=k.split('|');return `Bulk ${LOCN[loc]} › ${set}`};
+const whereOpt=o=>o.key?whereSet(o.key):o.set;
 const pulledOf=()=>{const all=store.get('pulled-'+cur,{});return new Set(all[SETF]||[])};
 const savePulled=s=>{const all=store.get('pulled-'+cur,{});if(s.size)all[SETF]=[...s];else delete all[SETF];store.set('pulled-'+cur,all,{t:'map',key:'pulled-'+cur,field:SETF,v:s.size?[...s]:null})};
 function sessionRows(){const R=[];for(const it of items){const r=rel(it,info(it));if(r&&r.k!=='alt')R.push({it,r,n:parseInt(r.o.num)||0,set:r.o.set})}return R}
@@ -261,7 +270,7 @@ function pullPanel(){const b=B[cur],body=$('#ppb'),foot=$('#ppf');
     const L=setList();
     body.innerHTML=`<p>Choose a set and work through your box in number order. Then file what you pulled in binder order.</p>
       <div class="list"><button class="row" data-set="*"><span class="t"><b>Everything</b><small>Best card for every open pocket, grouped by set</small></span><span class="n">${tot.length}</span>${IC.chev}</button></div>
-      <h3>By set</h3><div class="list">${L.map(s=>`<button class="row" data-set="${esc(s.k)}"><span class="t"><b>${esc(s.name)}</b><small>${esc(whereSet(s.k).split(' › ')[0])} · ${[s.fill?s.fill+' to pull':'',s.box?s.box+' if spare':'',s.up?s.up+' upgrade'+(s.up>1?'s':''):''].filter(Boolean).join(' · ')}</small></span>${AN.complete.has(s.k)?'<span class="tag cs">Complete set</span>':''}<span class="n">${s.tot}</span>${IC.chev}</button>`).join('')||'<p class="empty-note">Nothing to pull — every pocket already has its best card.</p>'}</div>`;
+      <h3>By set</h3><div class="list">${L.map(s=>`<button class="row" data-set="${esc(s.k)}"><span class="t"><b>${esc(s.name)}</b><small>${esc(whereSet(s.k).split(' › ')[0])}${AN.complete.has(s.k)?' · duplicates only':''} · ${[s.fill?s.fill+' to pull':'',s.box?s.box+' if spare':'',s.up?s.up+' upgrade'+(s.up>1?'s':''):''].filter(Boolean).join(' · ')}</small></span>${AN.complete.has(s.k)?'<span class="tag cs">Complete set</span>':''}<span class="n">${s.tot}</span>${IC.chev}</button>`).join('')||'<p class="empty-note">Nothing to pull — every pocket already has its best card.</p>'}</div>`;
     foot.innerHTML=`<button class="btn sm" id="cpull">Copy full pull list</button><button class="btn sm ghost" id="cmiss">Copy still-to-find list</button>`;return}
   const R=sessionRows(),pulled=pulledOf();for(const k of [...pulled])if(!R.some(x=>String(x.it.k)===k))pulled.delete(k);
   const name=SETF==='*'?(b.dex?'Everything':'All owned cards'):SETF.split('|')[1],cs=AN.complete.has(SETF);
@@ -271,7 +280,7 @@ function pullPanel(){const b=B[cur],body=$('#ppb'),foot=$('#ppf');
   let h=`<div class="seg" role="tablist"><button role="tab" data-step="1" aria-selected="${PSTEP===1}">1 · Pull<small>${R.length} in set order</small></button><button role="tab" data-step="2" aria-selected="${PSTEP===2}">2 · File<small>${pulled.size} in binder order</small></button></div>`;
   if(PSTEP===1){
     if(b.dex&&SETF!=='*')h+=`<p class="where">From <b>${esc(whereSet(SETF))}</b></p>`;
-    h+=R.length?`<p>${cs?'This is one of your complete sets — only pull cards marked “If spare” when you have a second copy. ':''}Tick each card as you take it out.</p>`:'<p class="empty-note">Nothing here improves this binder right now.</p>';
+    h+=R.length?`<p>${cs?'Your complete set box keeps one of each version, so pull cards marked “If spare” only if there’s a duplicate in bulk. ':''}Tick each card as you take it out.</p>`:'<p class="empty-note">Nothing here improves this binder right now.</p>';
     const rows=R.sort((a,c)=>(SETF==='*'?whereOpt(a.r.o).localeCompare(whereOpt(c.r.o)):0)||a.n-c.n);let last='';
     h+=rows.map(({it,r})=>{const g=SETF==='*'&&whereOpt(r.o)!==last?`<div class="grp"><span>${esc(last=whereOpt(r.o))}</span></div>`:'';
       return g+`<label class="chk"><input type="checkbox" data-pk="${it.k}"${pulled.has(String(it.k))?' checked':''}><span class="num">${esc(r.o.num.split('/')[0])}</span><span class="t">${esc(r.o.name)}<small>${sub(r)}</small></span>${tag[r.k]}</label>`}).join('');
@@ -318,7 +327,7 @@ function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(C
 }
 /* ---------- binder menu & search ---------- */
 function menu(open_){const m=$('#bmenu');m.hidden=!open_;$('#bsw').setAttribute('aria-expanded',open_);if(!open_)return;
-  let sec='';m.innerHTML=Object.entries(B).map(([k,v])=>{const n=v.kind==='box'?v.items.filter(it=>(SETVAR[it.k]||[]).some(BOXV)).length:k===cur?have.size:store.get('have-'+k,[]).length,T=v.items.length;const head=v.sec!==sec?`<div class="msec">${esc(sec=v.sec)}</div>`:'';return head+`<a href="#${k}" role="menuitem"${k===cur?' aria-current="page"':''}><b>${esc(v.t)}</b><em>${n.toLocaleString()} / ${T.toLocaleString()}</em><small>${esc(v.s)}</small><span class="mbar"><i style="width:${n*100/T}%"></i></span></a>`}).join('')}
+  let sec='';m.innerHTML=Object.entries(B).map(([k,v])=>{let n,T;if(v.kind==='box'){n=0;T=0;for(const it of v.items){const x=boxInfo(it);n+=x.got;T+=x.tot}T=T||1}else{n=k===cur?have.size:store.get('have-'+k,[]).length;T=v.items.length}const head=v.sec!==sec?`<div class="msec">${esc(sec=v.sec)}</div>`:'';return head+`<a href="#${k}" role="menuitem"${k===cur?' aria-current="page"':''}><b>${esc(v.t)}</b><em>${n.toLocaleString()} / ${T.toLocaleString()}</em><small>${esc(v.s)}</small><span class="mbar"><i style="width:${n*100/T}%"></i></span></a>`}).join('')}
 let qsel=0,qhits=[];
 function search(v){v=v.trim().toLowerCase().replace(/^#0*/,'');const box=$('#qres');if(!v){box.hidden=true;qhits=[];return}
   const isN=/^\d+$/.test(v);

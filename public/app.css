@@ -270,3 +270,4 @@ body.locked{overflow:hidden}.sr{position:absolute;width:1px;height:1px;overflow:
 .vc{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--ink);white-space:nowrap}
 .vc.vx{background:none;color:var(--red);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 45%,transparent)}
 .brow.part .bart{opacity:.75}
+.bsub{padding:10px 16px 6px;font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line);background:var(--surface2)}

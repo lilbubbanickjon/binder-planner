@@ -131,8 +131,9 @@ function analyse(C, speciesEN, opts = {}) {
     let tier, why;
     if (folder && qty < 2) { tier = 2; why = `In your “${folder}” folder in Dex, so it belongs in that binder — use only if you have a spare` }
     else if (spec) { tier = 0; why = (SHORT[rar] || 'Secret rare') + (secret ? ' — outside the set’s number run, free to use' : '') }
-    else if (inSet && spare) { tier = 1; why = qty > 1 ? `Spare copy of a complete-set card (Dex shows ${qty})` : `You also own another version of ${set} ${num}, so one can go in the set binder and this one here` }
-    else if (inSet) { tier = 2; why = `${set} ${num} belongs in your complete set — check your bulk box for a spare` }
+    // the complete-set boxes hold one of every version, so only a second copy of this exact version is free
+    else if (inSet && qty > 1) { tier = 1; why = `Duplicate of a complete-set card (Dex shows ${qty}): the spare is in your bulk box` }
+    else if (inSet) { tier = 2; why = `${set} ${num} ${variant} is in your complete set box — use only if there’s a duplicate in bulk` }
     else { tier = 1; why = m ? `${set} isn’t one of your complete sets, so it’s free to use` : 'Promo / unnumbered — free to use' }
     const label = spec ? (SHORT[rar] || (secret ? 'SR' : '')) : (SHORT[rar] || '');
     const o = { folder: folder || '', id: [loc, code, num, variant].join('|'), key, loc, set, code, num, name, variant, rar, label, qty, tier, why, spec, rank: spec ? 10 + spec : finish(name, rar, variant), pct: p, spare, sp: s, secret };

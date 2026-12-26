@@ -44,8 +44,8 @@ test('complete-set main cards become "if spare"; secret rares stay free', () => 
   const A = P.analyse(P.readExport(exportCSV()).C, D.en, { complete: ['en|Ascended Heroes'] });
   const L = A.en[SP('Pikachu')];
   assert.equal(L.find(o => o.label === 'IR').tier, 0);
-  // normal + reverse holo of the same number: one can go in the set binder, so both count as spare
-  assert.ok(L.filter(o => o.label === 'C').every(o => o.tier === 1));
+  // the box holds one of every version, so normal + reverse holo of the same number are both in the box
+  assert.ok(L.filter(o => o.label === 'C').every(o => o.tier === 2));
 });
 
 test('cards in a Dex folder are reserved for that folder', () => {
