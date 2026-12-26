@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>binder-planner</Name>
+  <Repository>ghcr.io/lilbubbanickjon/binder-planner:latest</Repository>
+  <Registry>https://github.com/lilbubbanickjon/binder-planner/pkgs/container/binder-planner</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/lilbubbanickjon/binder-planner</Support>
+  <Project>https://github.com/lilbubbanickjon/binder-planner</Project>
+  <Overview>Pokémon binder planner: National Dex, vintage, complete-set and Dex-folder binders, picked from your weekly Dex export. All data lives in the /data folder.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>http://192.168.50.44:3151/icon-192.png</Icon>
+  <ExtraParams>--user 99:100</ExtraParams>
+  <Config Name="Web UI port" Target="8080" Default="3151" Mode="tcp" Description="Port on Unraid. Point your reverse proxy here." Type="Port" Display="always" Required="true" Mask="false">3151</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/binder-planner/data" Mode="rw" Description="State, collection, import history, daily backups and the import inbox." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/binder-planner/data</Config>
+  <Config Name="App password" Target="APP_PASSWORD" Default="" Mode="" Description="At least 8 characters. Not needed if Sign-in mode is proxy." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Sign-in mode" Target="AUTH_MODE" Default="password|proxy" Mode="" Description="password = the app's own sign-in. proxy = your reverse proxy signs people in; only if nothing else can reach the port." Type="Variable" Display="always" Required="true" Mask="false">password</Config>
+  <Config Name="Session days" Target="SESSION_DAYS" Default="180" Mode="" Description="How long a device stays signed in." Type="Variable" Display="advanced" Required="false" Mask="false">180</Config>
+  <Config Name="Backups kept" Target="KEEP_BACKUPS" Default="14" Mode="" Description="Daily backups to keep." Type="Variable" Display="advanced" Required="false" Mask="false">14</Config>
+  <Config Name="Secure cookie" Target="COOKIE_SECURE" Default="0|1" Mode="" Description="1 forces the Secure cookie flag if your proxy doesn't send X-Forwarded-Proto." Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+</Container>

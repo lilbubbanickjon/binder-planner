@@ -1,4 +1,6 @@
 FROM node:22-alpine
+LABEL org.opencontainers.image.source=https://github.com/lilbubbanickjon/binder-planner \
+      org.opencontainers.image.description="Pokémon binder planner"
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080
 WORKDIR /app
 COPY package.json ./

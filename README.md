@@ -20,33 +20,21 @@ Single user, self-hosted, no dependencies beyond Node. One container.
 - The dex only uses either kind if you have a spare.
 - Everything else is ranked by a fit score (SIR 100 · IR 92 · UR/MAR 88 · ex 72 · holo 58 · ball 50 · reverse holo 45 · normal 30, plus a small bonus for kinds you own few of). You can change the scores in Settings.
 
-## Deploy on Unraid
+## Deploy on Unraid (template)
 
-```bash
-cd /mnt/user/appdata
-git clone <your repo url> binder-planner    # or unzip the release here
-cd binder-planner
-cp .env.example .env
-```
+Every push to `main` runs the tests on GitHub and publishes the image to `ghcr.io/lilbubbanickjon/binder-planner`. Unraid runs that image from a normal Docker template, so you edit it from the Docker tab like any other container.
 
-Set a long `APP_PASSWORD` in `.env`, then:
+1. **Make the image pullable.** After the first build, open GitHub › your profile › Packages › binder-planner › Package settings › Change visibility › **Public**. The image holds the app code only: no password, no collection data.
+2. **Install the template** at `/boot/config/plugins/dockerMan/templates-user/my-binder-planner.xml` (a copy is in `unraid/`). Set the port first.
+3. **Docker › Add Container › Template: binder-planner.** Fill in **App password** and click **Apply**.
 
-```bash
-mkdir -p data && chown -R 99:100 data
-docker compose up -d --build
-```
+The data folder is `/mnt/user/appdata/binder-planner/data`, owned by `99:100` (the container runs as `--user 99:100`).
 
-Check it's healthy:
-
-```bash
-docker compose ps
-```
-
-Open `http://<unraid-ip>:8088` and sign in.
+`docker-compose.yml` still works if you'd rather build on the server, but then the container doesn't show as a template.
 
 ### Reverse proxy (Nginx Proxy Manager)
 
-Point `binder.<your-domain>` at `http://<unraid-ip>:8088`, or at `http://binder-planner:8080` if the proxy shares a Docker network. Turn on **Force SSL**.
+Point `binder.<your-domain>` at `http://<unraid-ip>:3151`, or at `http://binder-planner:8080` if the proxy shares a Docker network. Turn on **Force SSL**.
 
 > [!warning] Raise the upload limit
 > Nginx's default request size limit is 1 MB, and a Dex export is about 1 MB and growing. Without this, uploads through the proxy fail with **413**. In the proxy host's **Advanced** tab add:
@@ -54,7 +42,7 @@ Point `binder.<your-domain>` at `http://<unraid-ip>:8088`, or at `http://binder-
 > client_max_body_size 25m;
 > ```
 
-If the proxy does the sign-in (Authelia, Cloudflare Access), set `AUTH_MODE=proxy` in `.env` and the app skips its own login. **Only do that if nothing can reach port 8088 except the proxy.**
+If the proxy does the sign-in (Authelia, Cloudflare Access), set `AUTH_MODE=proxy` in the template and the app skips its own login. **Only do that if nothing can reach port 3151 except the proxy.**
 
 ## Every week: import your Dex export
 
@@ -66,12 +54,10 @@ Each import shows what changed: cards added and removed, new pockets you can fil
 
 ## Update
 
-```bash
-cd /mnt/user/appdata/binder-planner
-./scripts/update.sh
-```
+1. A new commit lands on `main`. GitHub runs the tests and, only if they pass, publishes a new image (about two minutes; see the **Actions** tab).
+2. Unraid › Docker › **Check for updates**, then **apply update** on binder-planner.
 
-This pulls the latest version, runs the test suite in a throwaway container, rebuilds, and restarts. Your `data/` folder is never touched.
+The `data` folder is never touched. Each image is also tagged with its version (e.g. `:2.0.2`), so you can roll back by setting that tag in the template's Repository field.
 
 ## Backups and restore
 
