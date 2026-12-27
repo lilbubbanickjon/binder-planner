@@ -93,3 +93,14 @@ test('set bonus lifts a set’s regular cards, not its special rares', () => {
     else assert.equal(b.score, a.score, id);
   }
 });
+
+test('Master Ball patterns and 30th Anniversary stamps get their own scores; jumbo cards are skipped', () => {
+  const head = 'Type;Category;Locale;Series;Set;Id;Number;Name;Variant;Rarity;Illustrator;Quantity;Note 1;Note 2;Note 3;Note 4;Note 5;Folder Quantity;Position;Placeholder;Placeholder Kind;Rules';
+  const row = (set, id, num, name, variant, rar) => ['collection', '', 'Japanese', 'S', set, id, num, name, variant, rar, '', '1', '', '', '', '', '', '', '', '', '', ''].join(';');
+  const csv = [head, row('Terastal Festival ex', 'sv8a', '123/187', 'Miraidon', 'Master Ball Holo', 'No Rarity'), row('Terastal Festival ex', 'sv8a', '50/187', 'Miraidon', 'Holo', 'No Rarity'),
+    row('MEGA Promos', 'mp', '101', 'Bulbasaur', '30th Anniversary', 'Promo'), row('Scarlet ex', 'sv1s', '1/78', 'Bulbasaur', 'Jumbo', 'Common')].join('\n');
+  const A = P.analyse(P.readExport(Buffer.from('\ufeff' + csv, 'utf16le')).C, D.en, {});
+  const M = A.jp[SP('Miraidon')], B = A.jp[SP('Bulbasaur')];
+  assert.equal(M[0].variant, 'Master Ball Holo'); assert.equal(M[0].base, P.WEIGHTS.master);
+  assert.equal(B.length, 1); assert.equal(B[0].base, P.WEIGHTS.stamp);       // the jumbo never shows up
+});

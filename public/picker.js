@@ -76,7 +76,7 @@ const VINTAGE = { 'Base Set': 'BS', 'Jungle': 'JU', 'Fossil': 'FO', 'Team Rocket
 // Card quality points. Editable in Settings; these are the defaults.
 // sets: points added to a set's regular cards (not its special rares), for sets that are rarer or nicer than their rarity says.
 // A bonus never lifts a card above an ultra rare.
-const WEIGHTS = { SIR: 100, IR: 92, UR: 88, SR: 86, ex: 72, holo: 58, ball: 50, rh: 45, normal: 30, bonus: 6, spare: 0.4, sets: { 'en|30th Celebration: Classic Collection': 30, 'en|30th Celebration': 10, 'jp|30th Celebration': 10 } };
+const WEIGHTS = { SIR: 100, IR: 92, UR: 88, SR: 86, master: 84, ex: 72, stamp: 64, holo: 58, ball: 50, rh: 45, normal: 30, bonus: 6, spare: 0.4, sets: { 'en|30th Celebration: Classic Collection': 30, 'en|30th Celebration': 10, 'jp|30th Celebration': 10 } };
 
 // finish rank after special rares: ex > holo > ball > reverse holo > normal (rarity breaks ties)
 function finish(name, rar, variant) {
@@ -95,6 +95,9 @@ function classOf(o, W) {
     return ['SR', W.SR, 'Secret rare'];
   }
   const step = (base, from) => base + Math.round((o.rank - from) * 10);
+  // Master Ball patterns are far rarer than the other ball patterns; 30th Anniversary stamped promos sit between a holo and an ex
+  if (/Master Ball/i.test(o.variant)) return ['master', W.master, 'Master Ball pattern'];
+  if (/30th Anniversary/i.test(o.variant) && o.rank < 4) return ['stamp', W.stamp, '30th Anniversary stamp'];
   if (o.rank >= 4) return ['ex', W.ex, 'ex / double rare'];
   if (o.rank >= 3) return ['holo', step(W.holo, 3), 'Holo'];
   if (o.rank >= 2.5) return ['ball', step(W.ball, 2.5), 'Ball pattern holo'];
@@ -122,7 +125,7 @@ function analyse(C, speciesEN, opts = {}) {
   const pct = k => { const S = sets[k]; return S && S.total ? Math.round(S.owned.size * 100 / S.total) : 0 };
   const out = { en: {}, jp: {}, vintage: {}, cards: {}, sets: Object.fromEntries(Object.entries(sets).map(([k, S]) => [k, { loc: S.loc, set: S.set, code: S.code, total: S.total, owned: S.owned.size, pct: pct(k), have: [...S.owned] }])) };
   for (const [loc, set, code, num, name, variant, rar, qty] of C) {
-    if (qty <= 0) continue;
+    if (qty <= 0 || /jumbo/i.test(variant)) continue;   // jumbo cards don't fit a pocket
     const m = num.match(/^(\d+)\s*\/\s*(\d+)$/), n = m ? +m[1] : 0, tot = m ? +m[2] : 0, key = loc + '|' + set;
     if (loc === 'en' && VINTAGE[set] && m) { const k = VINTAGE[set] + n; (out.vintage[k] || (out.vintage[k] = [])).push(variant) }
     if (loc === 'en' && VINTAGE[set] && qty < 2) continue; // lives in the vintage binders
