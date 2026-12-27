@@ -24,6 +24,10 @@ A Dex folder covering a whole set (e.g. your Base Set variants folder) isn't a s
 - The dex only uses either kind if you have a duplicate. Duplicates always live in the bulk boxes, so every pull list points at bulk.
 - Everything else is ranked by a fit score (SIR 100 · IR 92 · UR/MAR 88 · ex 72 · holo 58 · ball 50 · reverse holo 45 · normal 30, plus a small bonus for kinds you own few of). You can change the scores in Settings.
 
+## Card lookups
+
+Cards Dex has never listed (so the export has no name for them) are looked up from [TCGdex](https://tcgdex.dev), a free card database, by the server: name, rarity, versions and a picture. Results are cached in `data/cardinfo/`. Missing cards in the boxes link to eBay (AU) and TCGplayer searches. If TCGdex can't be reached, the boxes still work and just say *Not listed in Dex*.
+
 ## Deploy on Unraid (template)
 
 Every push to `main` runs the tests on GitHub and publishes the image to `ghcr.io/lilbubbanickjon/binder-planner`. Unraid runs that image from a normal Docker template, so you edit it from the Docker tab like any other container.

@@ -1,5 +1,5 @@
 // Binder Planner service worker: the app opens offline; data always comes from the server when online.
-const V = 'binder-v2.1.1';
+const V = 'binder-v2.2.0';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'picker.js', 'data/pokedex.json', 'sprites.webp', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

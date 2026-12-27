@@ -118,7 +118,7 @@ function analyse(C, speciesEN, opts = {}) {
     const nk = key + '|' + num; numOwned[nk] = (numOwned[nk] || 0) + qty;
   }
   const pct = k => { const S = sets[k]; return S && S.total ? Math.round(S.owned.size * 100 / S.total) : 0 };
-  const out = { en: {}, jp: {}, vintage: {}, cards: {}, sets: Object.fromEntries(Object.entries(sets).map(([k, S]) => [k, { loc: S.loc, set: S.set, total: S.total, owned: S.owned.size, pct: pct(k), have: [...S.owned] }])) };
+  const out = { en: {}, jp: {}, vintage: {}, cards: {}, sets: Object.fromEntries(Object.entries(sets).map(([k, S]) => [k, { loc: S.loc, set: S.set, code: S.code, total: S.total, owned: S.owned.size, pct: pct(k), have: [...S.owned] }])) };
   for (const [loc, set, code, num, name, variant, rar, qty] of C) {
     if (qty <= 0) continue;
     const m = num.match(/^(\d+)\s*\/\s*(\d+)$/), n = m ? +m[1] : 0, tot = m ? +m[2] : 0, key = loc + '|' + set;

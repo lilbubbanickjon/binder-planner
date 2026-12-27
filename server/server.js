@@ -23,6 +23,7 @@ if (!['password', 'proxy'].includes(AUTH)) { console.error('AUTH_MODE must be "p
 for (const d of [DATA, INBOX, path.join(INBOX, 'processed'), path.join(DATA, 'backups')]) fs.mkdirSync(d, { recursive: true });
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
+const CardInfo = require('./cardinfo.js')(path.join(DATA, 'cardinfo'));
 
 /* ---------- storage: atomic writes, one at a time ---------- */
 let queue = Promise.resolve();
@@ -116,7 +117,7 @@ const isHttps = req => req.headers['x-forwarded-proto'] === 'https' || env.COOKI
 /* ---------- http helpers ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://assets.tcgdex.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 function send(res, code, body, headers = {}) {
   const b = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
   res.writeHead(code, { ...SEC, 'Content-Type': typeof body === 'object' && !Buffer.isBuffer(body) ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
@@ -188,6 +189,10 @@ async function api(req, res, p) {
     catch (e) { return send(res, e.code === 413 ? 413 : 400, { error: e.message }) }
   }
   if (p === '/api/imports' && req.method === 'GET') return send(res, 200, await readJSON(F.imports, []));
+  if (p === '/api/setinfo' && req.method === 'POST') {
+    let q; try { q = JSON.parse(await body(req, 65536)); if (!q || !Array.isArray(q.nums) || q.nums.length > 600) throw 0 } catch { return send(res, 400, { error: 'Bad request' }) }
+    try { return send(res, 200, await CardInfo.lookup(q)) } catch (e) { log('setinfo', q.set, e.message); return send(res, 502, { error: 'Card lookup unavailable' }) }
+  }
   return send(res, 404, { error: 'Not found' });
 }
 
