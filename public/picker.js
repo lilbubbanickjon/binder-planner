@@ -74,7 +74,9 @@ const SHORT = { 'Special Illustration Rare': 'SIR', 'Special Art Rare': 'SAR', '
 const NOT_POKEMON = /\b(doll|energy|fossil|plush|figure)$/i;
 const VINTAGE = { 'Base Set': 'BS', 'Jungle': 'JU', 'Fossil': 'FO', 'Team Rocket': 'TR' };
 // Card quality points. Editable in Settings; these are the defaults.
-const WEIGHTS = { SIR: 100, IR: 92, UR: 88, SR: 86, ex: 72, holo: 58, ball: 50, rh: 45, normal: 30, bonus: 6, spare: 0.4 };
+// sets: points added to a set's regular cards (not its special rares), for sets that are rarer or nicer than their rarity says.
+// A bonus never lifts a card above an ultra rare.
+const WEIGHTS = { SIR: 100, IR: 92, UR: 88, SR: 86, ex: 72, holo: 58, ball: 50, rh: 45, normal: 30, bonus: 6, spare: 0.4, sets: { 'en|30th Celebration: Classic Collection': 30, 'en|30th Celebration': 10, 'jp|30th Celebration': 10 } };
 
 // finish rank after special rares: ex > holo > ball > reverse holo > normal (rarity breaks ties)
 function finish(name, rar, variant) {
@@ -150,10 +152,10 @@ function analyse(C, speciesEN, opts = {}) {
         const [c, base, nm] = classOf(o, W), n = count[c];
         // smooth bonus: full bonus when you own 1–2 of that kind, fading to 0 at 20
         const bonus = Math.round(W.bonus * Math.max(0, Math.min(1, (20 - n) / 18)) * 10) / 10;
-        const mult = o.tier === 2 ? W.spare : 1;
-        o.cls = c; o.base = base; o.bonus = bonus;
-        o.score = Math.round((base + bonus) * mult * 10) / 10;
-        o.parts = [`${nm} ${base}`, bonus ? `+${bonus}, you own ${n} ${c === 'ex' ? 'ex' : c.toUpperCase()} card${n > 1 ? 's' : ''} in ${loc === 'jp' ? 'Japanese' : 'English'}` : '', mult < 1 ? (o.folder ? `×${mult}, belongs in your “${o.folder}” binder: use only if you have a spare` : `×${mult}, complete-set card: use only if you have a spare`) : 'free to use'].filter(Boolean);
+        const mult = o.tier === 2 ? W.spare : 1, lift = o.spec ? 0 : Math.max(0, Math.min(+((W.sets || {})[o.key] || 0), W.UR - base));
+        o.cls = c; o.base = base; o.bonus = bonus; o.lift = lift;
+        o.score = Math.round((base + lift + bonus) * mult * 10) / 10;
+        o.parts = [`${nm} ${base}`, lift ? `+${lift}, ${o.set} set bonus` : '', bonus ? `+${bonus}, you own ${n} ${c === 'ex' ? 'ex' : c.toUpperCase()} card${n > 1 ? 's' : ''} in ${loc === 'jp' ? 'Japanese' : 'English'}` : '', mult < 1 ? (o.folder ? `×${mult}, belongs in your “${o.folder}” binder: use only if you have a spare` : `×${mult}, complete-set card: use only if you have a spare`) : 'free to use'].filter(Boolean);
       }
       L.sort((a, b) => b.score - a.score || (b.spare - a.spare) || a.pct - b.pct || a.name.localeCompare(b.name));
       const top = L[0].score || 1; for (const o of L) o.fit = Math.round(o.score * 100 / top);

@@ -81,3 +81,15 @@ test('diff reports added and removed cards', () => {
   const d = P.diff(a, b);
   assert.equal(d.added, 1); assert.equal(d.removed, 0); assert.deepEqual(d.bySet, { 'en|Perfect Order': 1 });
 });
+
+test('set bonus lifts a set’s regular cards, not its special rares', () => {
+  const x = P.readExport(exportCSV());
+  const base = P.analyse(x.C, D.en, {}), key = Object.values(base.cards).find(o => !o.spec).key;
+  const lifted = P.analyse(x.C, D.en, { weights: { sets: { [key]: 25 } } });
+  for (const id in base.cards) {
+    const a = base.cards[id], b = lifted.cards[id];
+    if (a.score == null) continue;
+    if (a.key === key && !a.spec) assert.ok(b.score > a.score, id);
+    else assert.equal(b.score, a.score, id);
+  }
+});

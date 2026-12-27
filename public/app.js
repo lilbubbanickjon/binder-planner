@@ -347,6 +347,10 @@ function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(C
     <details class="acc"><summary><span class="t">Card scores<small>How much each kind of card is worth when ranking options</small></span>${IC.chev}</summary><div class="in">
       <p>Higher wins. The best option for a pocket shows as 100%, the rest relative to it.</p>
       ${[['SIR','Special illustration rare'],['IR','Illustration / art rare'],['UR','Ultra, hyper, MAR, shiny'],['SR','Other secret rare'],['ex','ex / GX / V / double rare'],['holo','Holo'],['ball','Ball pattern holo'],['rh','Reverse holo'],['normal','Normal'],['bonus','Bonus for kinds you own few of'],['spare','Multiplier for complete-set / folder cards']].map(([k,l])=>`<label class="sw"><span class="t">${l}</span><input type="number" data-w="${k}" step="${k==='spare'?0.05:1}" min="0" max="${k==='spare'?1:150}" value="${(WEIGHTS&&WEIGHTS[k]!=null?WEIGHTS[k]:Picker.WEIGHTS[k])}"></label>`).join('')}
+      <h4>Set bonuses</h4><p>Extra points for a set's regular cards (not its special rares), for sets rarer or nicer than their rarity says, like the 30th Celebration Classic Collection. A holo is 58, so +15 puts it above an ex (72). A bonus never lifts a card above an ultra rare.</p>
+      ${(()=>{const SB=(WEIGHTS&&WEIGHTS.sets)||Picker.WEIGHTS.sets,lab=k=>{const [l,s]=k.split('|');return `${s} <small>${l==='jp'?'Japanese':'English'}</small>`};
+        return Object.keys(SB).sort().map(k=>`<label class="sw"><span class="t">${lab(k)}</span><input type="number" data-sb="${esc(k)}" step="1" min="0" max="100" value="${SB[k]}"><button class="btn sm ghost" data-sbx="${esc(k)}" aria-label="Remove">×</button></label>`).join('')+
+        (AN?`<label class="sw"><span class="t">Add a set</span><select id="sbadd"><option value="">Choose…</option>${Object.keys(AN.sets).filter(k=>!(k in SB)).sort((a,c)=>AN.sets[a].set.localeCompare(AN.sets[c].set)).map(k=>`<option value="${esc(k)}">${esc(AN.sets[k].set)} · ${AN.sets[k].loc==='jp'?'JP':'EN'}</option>`).join('')}</select></label>`:'')})()}
       <p style="margin-top:12px"><button class="btn sm" id="wreset">Reset to defaults</button></p></div></details>
     ${srv?`<h3>Account</h3><div class="sw"><span class="t">Signed in<small>Everything is saved on your server</small></span><button class="btn sm" id="logout">Sign out</button></div>`:''}
         <h3>Backup</h3>
@@ -391,6 +395,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.matches('[data-import]')){const f=t.files[0];t.value='';importFile(f);return}
   if(t.matches('[data-s]')){S[t.dataset.s]=t.checked;save(t.dataset.s);keep(build);return}
   if(t.matches('[data-n="ppb"]')){S.ppb=Math.max(0,+t.value||0);save('ppb');keep(build);return}
+  if(t.matches('[data-sb]')||t.id==='sbadd'){const SB={...((WEIGHTS&&WEIGHTS.sets)||Picker.WEIGHTS.sets)};if(t.id==='sbadd'){if(!t.value)return;SB[t.value]=15}else SB[t.dataset.sb]=Math.max(0,+t.value||0);
+    WEIGHTS=Object.assign({},WEIGHTS||{},{sets:SB});store.set('weights',WEIGHTS);analyse();keep(build);if(t.id==='sbadd')settings();return}
   if(t.matches('[data-w]')){WEIGHTS=Object.assign({},WEIGHTS||{},{[t.dataset.w]:+t.value});store.set('weights',WEIGHTS);analyse();keep(build);return}
   if(t.matches('[data-pk]')){const p=pulledOf();t.checked?p.add(t.dataset.pk):p.delete(t.dataset.pk);savePulled(p);const f=$('#ppf [data-step="2"]');if(f){f.textContent=`File ${p.size} card${p.size===1?'':'s'}`;f.disabled=!p.size}const s2=$('#ppb [data-step="2"] small');if(s2)s2.textContent=`${p.size} in binder order`}});
 {const pop=document.createElement('div');pop.id='pvpop';pop.className='pvpop';pop.hidden=true;document.body.append(pop);let cur_='';
@@ -404,6 +410,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   const close=t.closest('[data-close]');if(close){close.closest('dialog').close();return}
   if(!t.closest('#bmenu,#bsw'))menu(false);
   if(!t.closest('#srch'))$('#qres').hidden=true;
+  const sbx=t.closest('[data-sbx]');if(sbx){e.preventDefault();const SB={...((WEIGHTS&&WEIGHTS.sets)||Picker.WEIGHTS.sets)};delete SB[sbx.dataset.sbx];WEIGHTS=Object.assign({},WEIGHTS||{},{sets:SB});store.set('weights',WEIGHTS);analyse();keep(build);settings();return}
   const nhb=t.closest('[data-nh]');if(nhb){e.preventDefault();const s=new Set(store.get('nothere',[]));s.add(nhb.dataset.nh);store.set('nothere',[...s]);clearInf();
     const it=itemOf(nhb.dataset.k),n=it&&(info(it)||{}).pick,same=n&&SETF!=='*'&&n.key===SETF;
     toast(n?`Next best: ${fmt(n)}${same?'':' · now in '+whereOpt(n)}`:'No other card for this pocket — it goes on the still-to-find list');pullPanel();keep(build);return}

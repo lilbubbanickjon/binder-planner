@@ -1,6 +1,6 @@
 {
   "name": "binder-planner",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Plan Pokémon card binders from your Dex collection export. Self-hosted, single user.",
   "main": "server/server.js",
