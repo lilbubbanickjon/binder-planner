@@ -303,3 +303,4 @@ body.locked{overflow:hidden}.sr{position:absolute;width:1px;height:1px;overflow:
 .bln{white-space:nowrap}
 @media(max-width:560px){.bnm{white-space:normal}.buy{display:flex;margin:2px 0 0}.bnm small{display:block;margin:0}}
 .sph{margin:18px 0 6px;padding:10px 12px;border-radius:var(--r2);background:var(--surface2);display:grid;gap:2px}.sph span{font-size:13px;color:var(--mute)}
+.nhh{margin:18px 0 8px;font-size:13px;color:var(--mute)}.ops.nho li{grid-template-columns:auto 1fr auto}.ops.nho .t{min-width:0}

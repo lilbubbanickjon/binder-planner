@@ -127,12 +127,12 @@ function info_(it){const b=B[cur];
     if(pc&&pc.tier===2){const sc=Math.round((pc.base+(pc.lift||0)+(pc.bonus||0))*10)/10;
       opts=opts.map(o=>o.id===ch?{...o,score:sc,parts:[...(o.parts||[]).filter(s=>!/^×/.test(s)),'in your binder, so you had a spare']}:o).sort((a,c)=>c.score-a.score);
       const top=opts[0].score||1;opts=opts.map(o=>({...o,fit:Math.round(o.score*100/top)}))}
-    const pick=opts.find(o=>o.id===ch)||opts[0]||null,best=opts[0];let st='';
+    const pick=opts.find(o=>o.id===ch)||opts[0]||null,best=opts[0],skipped=all.filter(o=>o.id!==ch&&nh().has(o.id));let st='';
     if(placed&&!opts.length)st='nocard';
     else if(placed&&ch&&!opts.some(o=>o.id===ch))st='gone';
     else if(placed&&pick&&best&&best.id!==pick.id&&better(best,pick))st='up';
     const wish=!pick&&!placed?(AN.wish[b.loc]||{})[it.sp]:null;
-    return {opts,pick,best,st,wish,cls:(pick?'t'+pick.tier:'none')+(st?' '+st:'')+(wish?' wish':''),line:pick?(pick.tier===2?'If spare · ':'')+strip(pick):st==='nocard'?'Ticked, no card':wish?'On your wishlist':''}}
+    return {opts,skipped,pick,best,st,wish,cls:(pick?'t'+pick.tier:'none')+(st?' '+st:'')+(wish?' wish':''),line:pick?(pick.tier===2?'If spare · ':'')+strip(pick):st==='nocard'?'Ticked, no card':wish?'On your wishlist':''}}
   if(it.lbl)return {vars:[it.lbl],pick:1,st:'',cls:'t0',line:it.lbl};
   if(it.f){const v=it.variant==='Normal'?'':' · '+it.variant.replace('Reverse Holo','RH');return it.owned?{vars:[it.variant],pick:1,st:'',cls:'t1',line:`${it.setName}${v}`}:{vars:[],pick:null,st:'',cls:'none',line:`Missing · ${it.setName}${v}`}}
   if(b.kind==='box')return boxInfo(it);
@@ -264,14 +264,15 @@ function detail(k){const it=itemOf(k),b=B[cur],inf=info(it),p=place[it.k],dd=$('
   if(!inf)h='<p>Load your Dex collection to see which of your cards fit this pocket.</p>';
   else if(b.dex){
     if(inf.st==='up')h+='<div class="note">Another card you own now ranks clearly above the one in the binder. Tap <b>Use</b> on it to swap, or ignore this.</div>';
-    if(inf.st==='nocard')h+=`<div class="note">Ticked as in the binder, but your export has no ${b.loc==='jp'?'Japanese':'English'} ${esc(it.en)}. Untick it, or add the card in Dex and re-import.</div>`;
+    if(inf.st==='nocard')h+=inf.skipped.length?`<div class="note">Ticked as in the binder, but you marked your ${b.loc==='jp'?'Japanese':'English'} ${esc(it.en)} as “not here”. Tap <b>Restore</b> below if it is.</div>`:`<div class="note">Ticked as in the binder, but your export has no ${b.loc==='jp'?'Japanese':'English'} ${esc(it.en)}. Untick it, or add the card in Dex and re-import.</div>`;
     if(inf.st==='gone')h+='<div class="note">The card you placed is no longer in your latest export.</div>';
     const O=inf.opts,band=f=>f>=100?1:f>=85?2:f>=60?3:4,close=O.slice(1).filter(o=>o.fit>=90);
     if(O.length>1)h+=close.length?`<div class="toss"><b>Toss-up.</b> ${close.length===1?'The top two are':'The top '+(close.length+1)+' are'} within 10% of each other, so pick whichever you like the look of.</div>`
       :`<p>${O.length} cards you own. <b>${esc(O[0].name)}</b> is the clear best fit${O[1]?`, the next is ${O[1].fit}%`:''}.</p>`;
     else if(O.length)h+='<p>Your only card for this pocket, so it’s 100% by default.</p>';
     h+=O.length?`<ul class="ops">${O.map(o=>{const cur_=inf.pick&&o.id===inf.pick.id,f=O.length>1?o.fit:100;return `<li class="${cur_?'cur':''}"><span class="bd b${o.tier}">${esc(o.label||'—')}</span><span class="t"><b>${esc(o.name)}</b><small>${esc(o.set)} ${esc(o.num)}${o.variant!=='Normal'?' · '+esc(o.variant):''}${o.qty>1?' · ×'+o.qty:''}</small></span><span class="acts"><span class="fit f${band(f)}" title="Fit score"><b>${f}%</b><i style="--w:${f}%"></i></span>${cur_?'<span class="pick">Pick</span>':`<button class="btn sm" data-use="${esc(o.id)}">Use</button>`}</span><span class="parts">${esc((o.parts||[]).join(' · '))}</span></li>`}).join('')}</ul>`
-      :`<p>You don’t own ${b.loc==='jp'?'a Japanese':'an English'} ${esc(it.en)} card yet. It’ll appear here after your next import.</p>`;
+      :inf.skipped.length?'':`<p>You don’t own ${b.loc==='jp'?'a Japanese':'an English'} ${esc(it.en)} card yet. It’ll appear here after your next import.</p>`;
+    if(inf.skipped.length)h+=`<h4 class="nhh">Marked “not here”</h4><ul class="ops nho">${inf.skipped.map(o=>`<li><span class="bd b${o.tier}">${esc(o.label||'—')}</span><span class="t"><b>${esc(o.name)}</b><small>${esc(o.set)} ${esc(o.num)}${o.variant!=='Normal'?' · '+esc(o.variant):''}</small></span><span class="acts"><button class="btn sm" data-unnh="${esc(o.id)}">Restore</button></span></li>`).join('')}</ul>`;
   }else h=inf.vars.length?`<p>You own: <b>${esc(inf.vars.join(', '))}</b></p>`:'<p>Not in your collection yet.</p>';
   $('#dbody').innerHTML=h;if(!dd.open)dd.showModal()}
 /* ---------- pull panel ---------- */
@@ -350,7 +351,7 @@ function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(C
     <div class="sw"><span class="t">${COLL?`Dex export from ${esc(d)}<small>${COLL.C.length.toLocaleString()} cards${COLL.source?' · '+esc(COLL.source):''}</small>`:'No collection loaded<small>Export CSV from the Dex app</small>'}</span><label class="btn sm pri file">${COLL?'Upload new export':'Choose CSV'}<input type="file" accept=".csv,text/csv" data-import></label></div>
     ${csets}
     ${srv?`<p style="margin:10px 0 0">Or drop the CSV into the <b>inbox</b> folder on your server and it imports within a minute.</p>
-      ${nh().size?`<div class="nhrow"><span><b>${nh().size}</b> card${nh().size===1?'':'s'} marked “not here” in bulk</span><button class="btn sm ghost" id="nhclear">Reset</button></div>`:''}<details class="acc" id="hist"><summary><span class="t">Import history<small>What changed each time you imported</small></span>${IC.chev}</summary><div class="in" id="histb"><p>Loading…</p></div></details>`:''}
+      ${nh().size?`<details class="acc"><summary><span class="t">Marked “not here”<small>${nh().size} card${nh().size===1?'':'s'} skipped in pull lists</small></span>${IC.chev}</summary><div class="in"><ul class="ops nho">${[...nh()].map(id=>AN&&AN.cards[id]).filter(Boolean).sort((a,c)=>a.name.localeCompare(c.name)).map(o=>`<li><span class="t"><b>${esc(o.name)}</b><small>${o.loc==='jp'?'JP':'EN'} · ${esc(o.set)} ${esc(o.num)}${o.variant!=='Normal'?' · '+esc(o.variant):''}</small></span><span class="acts"><button class="btn sm" data-unnh="${esc(o.id)}">Restore</button></span></li>`).join('')}</ul><p style="margin-top:10px"><button class="btn sm ghost" id="nhclear">Restore all</button></p></div></details>`:''}<details class="acc" id="hist"><summary><span class="t">Import history<small>What changed each time you imported</small></span>${IC.chev}</summary><div class="in" id="histb"><p>Loading…</p></div></details>`:''}
     <h3>Scoring</h3>
     <details class="acc"><summary><span class="t">Card scores<small>How much each kind of card is worth when ranking options</small></span>${IC.chev}</summary><div class="in">
       <p>Higher wins. The best option for a pocket shows as 100%, the rest relative to it.</p>
@@ -434,6 +435,8 @@ document.addEventListener('click',async e=>{const t=e.target;
   const pl=t.closest('[data-place]');if(pl){placeCards([pl.dataset.place]);toast('Placed');return}
   const jp=t.closest('[data-jump]');if(jp){jump(jp.dataset.jump);if(innerWidth<=1100)$('#pp').close();return}
   const lay=t.closest('[data-layout]');if(lay){S.layout=lay.dataset.layout;save('layout');keep(build);settings();return}
+  const un=t.closest('[data-unnh]');if(un){const s=new Set(store.get('nothere',[]));s.delete(un.dataset.unnh);store.set('nothere',[...s]);clearInf();keep(build);
+    if($('#det').open)detail($('#det').dataset.k);if($('#sp').open)settings();if($('#pp').open)pullPanel();toast('Back in the running');return}
   const use=t.closest('[data-use]');if(use){const it=itemOf($('#det').dataset.k);setPick(it.k,use.dataset.use);INF.delete(it.k);redraw(it.k);detail(it.k);return}
   switch(t.closest('button')?.id){
     case 'bsw':menu($('#bmenu').hidden);break;
