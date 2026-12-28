@@ -307,9 +307,12 @@ function pullPanel(){const b=B[cur],body=$('#ppb'),foot=$('#ppf');
     if(b.dex&&SETF!=='*')h+=`<p class="where">From <b>${esc(whereSet(SETF))}</b></p>`;
     h+=R.length&&b.dex?`<p class="hint">Card not where it should be? Tap <b>Not here</b> and the pocket switches to your next best card, even if it's in another set.</p>`:'';
     h+=R.length?`<p>${cs?'Your complete set box keeps one of each version, so pull cards marked “If spare” only if there’s a duplicate in bulk. ':''}Tick each card as you take it out.</p>`:'<p class="empty-note">Nothing here improves this binder right now.</p>';
-    const rows=R.sort((a,c)=>(SETF==='*'?whereOpt(a.r.o).localeCompare(whereOpt(c.r.o)):0)||a.n-c.n);let last='';
-    h+=rows.map(({it,r})=>{const g=SETF==='*'&&whereOpt(r.o)!==last?`<div class="grp"><span>${esc(last=whereOpt(r.o))}</span></div>`:'';
-      return g+`<label class="chk"><input type="checkbox" data-pk="${it.k}"${pulled.has(String(it.k))?' checked':''}><span class="num">${esc(r.o.num.split('/')[0])}</span><span class="t">${esc(r.o.name)}<small>${sub(r)}</small></span>${tag[r.k]}${b.dex&&r.o.id?`<button class="nhb" data-nh="${esc(r.o.id)}" data-k="${esc(String(it.k))}" title="Not in your bulk? Skip it and use the next best card">Not here</button>`:''}</label>`}).join('');
+    // free cards first; cards whose only copy is in a complete-set box come last, as a check for duplicates
+    const sp_=x=>x.r.k==='box'?1:0,rows=R.sort((a,c)=>sp_(a)-sp_(c)||(SETF==='*'?whereOpt(a.r.o).localeCompare(whereOpt(c.r.o)):0)||a.n-c.n);let last='',lastS=0;
+    h+=rows.map(({it,r})=>{const s=r.k==='box'?1:0,sh=s&&!lastS?`<div class="sph"><b>Only if there’s a duplicate in bulk</b><span>Your one copy of each is in the complete sets box. Skip any you don’t have a second of, or tap Not here.</span></div>`:'';if(s!==lastS){lastS=s;last=''}
+      const g=SETF==='*'&&whereOpt(r.o)!==last?`<div class="grp"><span>${esc(last=whereOpt(r.o))}</span></div>`:'';
+      return sh+g+`<label class="chk"><input type="checkbox" data-pk="${it.k}"${pulled.has(String(it.k))?' checked':''}><span class="num">${esc(r.o.num.split('/')[0])}</span><span class="t">${esc(r.o.name)}<small>${sub(r)}</small></span>${tag[r.k]}${b.dex&&r.o.id?`<button class="nhb" data-nh="${esc(r.o.id)}" data-k="${esc(String(it.k))}" title="Not in your bulk? Skip it and use the next best card">Not here</button>`:''}</label>`}).join('');
+
     foot.innerHTML=`<button class="btn pri" data-step="2"${pulled.size?'':' disabled'}>File ${pulled.size} card${pulled.size===1?'':'s'}</button><button class="btn sm ghost" id="setcopy">Copy checklist</button>`;
   }else{
     const P=R.filter(x=>pulled.has(String(x.it.k))).sort((a,c)=>{const p=place[a.it.k],q=place[c.it.k];return p.page-q.page||p.row-q.row||p.col-q.col});
