@@ -121,7 +121,12 @@ const better=(a,b)=>a.id!==b.id&&a.score>=b.score+8;
 function info(it){
   if(!AN||!it)return null;if(INF.has(it.k))return INF.get(it.k);const r=info_(it);INF.set(it.k,r);return r}
 function info_(it){const b=B[cur];
-  if(b.dex){const ch=picks[it.k],all=AN[b.loc][it.sp]||[],opts=all.filter(o=>o.id===ch||!nh().has(o.id)),placed=have.has(it.k);
+  if(b.dex){const ch=picks[it.k],all=AN[b.loc][it.sp]||[],placed=have.has(it.k);let opts=all.filter(o=>o.id===ch||!nh().has(o.id));
+    // a complete-set or folder card that's already in the binder proves you had a spare: drop its ×spare penalty
+    const pc=placed&&ch&&opts.find(o=>o.id===ch);
+    if(pc&&pc.tier===2){const sc=Math.round((pc.base+(pc.lift||0)+(pc.bonus||0))*10)/10;
+      opts=opts.map(o=>o.id===ch?{...o,score:sc,parts:[...(o.parts||[]).filter(s=>!/^×/.test(s)),'in your binder, so you had a spare']}:o).sort((a,c)=>c.score-a.score);
+      const top=opts[0].score||1;opts=opts.map(o=>({...o,fit:Math.round(o.score*100/top)}))}
     const pick=opts.find(o=>o.id===ch)||opts[0]||null,best=opts[0];let st='';
     if(placed&&!opts.length)st='nocard';
     else if(placed&&ch&&!opts.some(o=>o.id===ch))st='gone';
@@ -258,7 +263,7 @@ function detail(k){const it=itemOf(k),b=B[cur],inf=info(it),p=place[it.k],dd=$('
   let h='';
   if(!inf)h='<p>Load your Dex collection to see which of your cards fit this pocket.</p>';
   else if(b.dex){
-    if(inf.st==='up')h+='<div class="note">A card you’ve added since ranks above the one in the binder.</div>';
+    if(inf.st==='up')h+='<div class="note">Another card you own now ranks clearly above the one in the binder. Tap <b>Use</b> on it to swap, or ignore this.</div>';
     if(inf.st==='nocard')h+=`<div class="note">Ticked as in the binder, but your export has no ${b.loc==='jp'?'Japanese':'English'} ${esc(it.en)}. Untick it, or add the card in Dex and re-import.</div>`;
     if(inf.st==='gone')h+='<div class="note">The card you placed is no longer in your latest export.</div>';
     const O=inf.opts,band=f=>f>=100?1:f>=85?2:f>=60?3:4,close=O.slice(1).filter(o=>o.fit>=90);
