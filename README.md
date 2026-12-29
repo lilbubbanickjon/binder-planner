@@ -6,6 +6,8 @@ Single user, self-hosted, no dependencies beyond Node. One container.
 
 ## What's in it
 
+It opens on a **home screen**: one large suggestion for the best next thing to do (e.g. *62 cards to pull from Bulk EN › Destined Rivals*) and a tile for every binder and box. Each is drawn in code as the real object, in its real colour (black English binder, green Japanese binder, white top-loader folders, black Showcase with a multicolour edge, cardboard boxes), filling to match what's filed. **Pulling** runs one card at a time: where to find it, which pocket it goes in, *Got it*, and a preview of the next card. The list view is still there. Fonts are self-hosted (`public/fonts/`); Noto Sans JP is cut down to kana and every Japanese Pokémon name.
+
 It mirrors how the cards are actually stored:
 
 | In the app | On the shelf | Built from |

@@ -1,9 +1,16 @@
 'use strict';
 (async()=>{
-const D=await fetch('data/pokedex.json').then(r=>r.json());
+const [D,SC]=await Promise.all([fetch('data/pokedex.json').then(r=>r.json()),fetch('data/spritecolors.json').then(r=>r.json()).catch(()=>[])]);
 const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const IC={chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  shuffle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 5l2 2-2 2M18 15l2 2-2 2"/></svg>',
   grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/><path d="M5.5 8h3M5.5 12h3M15.5 8h3M15.5 12h3"/></svg>',
   file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/></svg>'};
 /* ---------- storage: the server is the source of truth; this browser keeps a cache ---------- */
@@ -164,6 +171,20 @@ function rel(it,inf,key=SETF){if(!key||!inf)return null;const b=B[cur];
   if(have.has(it.k))return !p||better(x,p)?{k:'up',o:x}:null;
   if(p&&p.id===x.id)return {k:x.tier===2?'box':'fill',o:x};
   return {k:'alt',o:x,p}}
+/* ---------- the look: each binder's real colour, and a drawing of it filled to match ---------- */
+const LOOK={'national-en':{col:'#24212A',cover:'#151318'},'national-jp':{col:'#3CCB5A',cover:'#22A843',greenBg:1},'base-jungle':{col:'#EEECE7',cover:'#FFFFFF'},'fossil-rocket':{col:'#EEECE7',cover:'#FFFFFF'},showcase:{col:'#24212A',cover:'#151318',border:'rainbow'},box:{col:'#D8BD9A'}};
+const look=id=>LOOK[id]||(B[id]&&B[id].kind==='box'?LOOK.box:LOOK['national-en']);
+const inkOn=c=>Art.lum(c)>.42?'#17141b':'#ffffff';
+const KINDOF={'4x4':'dex16','3x4':'dex12','3x3':'folder9','2x2':'show4'};
+const setAbbr=n=>{const w=String(n).replace(/\bex\b/i,'').trim().split(/\s+/);if(/^\d/.test(w[0]))return (w[0].replace(/\D/g,'')+(w[1]||'')[0]).toUpperCase();return (w.length>1?w[0][0]+w[1].slice(0,2):w[0].slice(0,3)).toUpperCase()};
+function binderArt(id,o={}){const b=B[id];if(!b)return '';const L=look(id);
+  if(b.kind==='box'){const sets=[];for(const it of b.items){if(it.grp>=0)sets.push({label:setAbbr(b.groups[it.grp]),got:0,tot:0});const x=boxInfo(it),s=sets[sets.length-1];s.got+=x.got;s.tot+=x.tot}
+    return Art.box({color:L.col,label:b.loc==='jp'?'JP SETS':'EN SETS',sets:sets.map(s=>({label:s.label,size:s.tot||1,fill:s.tot?s.got/s.tot:0}))})}
+  const st=Object.assign({},b.def,store.get('s-'+id,{})),kind=KINDOF[st.layout]||'dex16',N=Art.slotsOf(kind);
+  const hv=id===cur?have:new Set(store.get('have-'+id,[])),pk=id===cur?picks:store.get('pick-'+id,{});
+  const placed=b.items.filter(it=>hv.has(it.k)),n=placed.length?Math.max(1,Math.round(N*placed.length/b.items.length)):0;
+  const slots=placed.slice(0,n).map(it=>({sp:it.sp,tint:SC[it.sp-1],special:!!(it.lbl||(pk[it.k]&&AN&&AN.cards[pk[it.k]]&&AN.cards[pk[it.k]].spec))}));
+  return Art.binder(kind,{color:L.col,cover:L.cover,border:L.border,slots,...o})}
 const isIn=(it,inf)=>B[cur].kind==='box'?!!(inf&&inf.full):have.has(it.k);
 // a master-set box holds one of each set version: normal, holo, reverse holo, ball and energy reverse holos. Promo stamps don't count
 const BOXV=v=>/^(Normal|Holo|Reverse Holo|Cosmos Holo|.+ Ball Holo|Team Rocket Holo)$/.test(v),BVO=v=>['Normal','Holo','Reverse Holo','Cosmos Holo'].indexOf(v)+1||9,BVS=v=>v.replace('Reverse Holo','RH').replace(' Ball Holo',' Ball').replace('Team Rocket Holo','Rocket RH');
@@ -176,7 +197,8 @@ function counts(){if(B[cur].kind==='box'){let got=0,tot=0,rows=0;for(const it of
 function hero(){const b=B[cur],c=counts(),T=b.kind==='box'&&c.tot?c.tot:items.length,pct=Math.round(c.placed*1000/T)/10,bx=b.kind==='box';
   const vol=bx?` · ${b.groups.length} sets${COLL&&!COLL.V?' · re-import to see missing versions':''}`:vols.length>1?` · ${vols.length} binders of ${S.ppb} pages`:` · ${pages.length} pages`;
   const chip=(id,label,n,col)=>`<button class="stat" data-show="${id}" aria-pressed="${S.show===id}"><i style="--c:${col}"></i><b>${n.toLocaleString()}</b>${label}</button>`;
-  let h=`<div><h1>${esc(b.t)}${b.jp?'<span class="jp">日本語</span>':''}</h1><p class="lede">${esc(b.s)} · ${T.toLocaleString()} ${b.dex?'Pokémon':'cards'}${vol}</p></div>
+  const L=look(cur),hh=$('#hero');hh.style.setProperty('--hc',L.col);hh.style.setProperty('--hi',inkOn(L.col));hh.classList.toggle('gbg',!!L.greenBg);hh.classList.toggle('rbw',L.border==='rainbow');hh.classList.toggle('lt',Art.lum(L.col)>.7);
+  let h=`<div class="hart" style="view-transition-name:art-${cur}">${binderArt(cur)}</div><div class="htx"><h1>${esc(b.t)}${b.jp?'<span class="jp">日本語</span>':''}</h1><p class="lede">${esc(b.s)} · ${T.toLocaleString()} ${b.dex?'Pokémon':'cards'}${vol}</p></div>
     <div class="ring"><b>${pct}%</b>${c.placed.toLocaleString()} of ${T.toLocaleString()} ${bx?'in the box':'in the binder'}</div>
     <div class="meter" aria-hidden="true"><i class="m1" style="width:${c.placed*100/T}%"></i>${AN?`<i class="m2" style="width:${c.pull*100/T}%"></i>`:''}</div>`;
   if(AN&&bx)h+=`<div class="stats">${chip('placed','in the box',c.placed,'var(--green)')}${chip('none',`missing · ${c.rows} card${c.rows===1?'':'s'}`,c.none,'var(--line)')}${c.up?chip('up','to swap',c.up,'var(--red)'):''}</div>`;
@@ -258,7 +280,8 @@ const save=f=>store.set('s-'+cur,S,{t:'map',key:'s-'+cur,field:f,v:S[f]});
 const setPick=(k,id)=>{picks[k]=id;store.set('pick-'+cur,picks,{t:'map',key:'pick-'+cur,field:String(k),v:id})};
 /* ---------- pocket detail ---------- */
 function detail(k){const it=itemOf(k),b=B[cur],inf=info(it),p=place[it.k],dd=$('#det');dd.dataset.k=it.k;
-  $('#dsp').innerHTML=art(it);$('#dt').textContent=it.name+(b.jp?' · '+it.en:'');$('#dw').textContent=`${it.lab} · page ${p.page}, row ${p.row}, pocket ${p.col}`;
+  {const L=look(cur),o=b.dex&&inf&&inf.pick;dd.style.setProperty('--dc',L.col);dd.style.setProperty('--di',inkOn(L.col));
+   $('#dsp').innerHTML=it.sp?Art.sleeved({sp:it.sp,tint:SC[it.sp-1],special:!!(o&&o.spec)||!!it.lbl,rh:!!(o&&/Reverse/.test(o.variant)),name:'',num:''},96,134):art(it);$('#dsp').classList.toggle('big',!!it.sp)}$('#dt').textContent=it.name+(b.jp?' · '+it.en:'');$('#dw').textContent=`${it.lab} · page ${p.page}, row ${p.row}, pocket ${p.col}`;
   $('#dplace').textContent=have.has(it.k)?'Remove from binder':'Mark as in binder';$('#dplace').className=have.has(it.k)?'btn':'btn pri';
   let h='';
   if(!inf)h='<p>Load your Dex collection to see which of your cards fit this pocket.</p>';
@@ -306,6 +329,7 @@ function pullPanel(){const b=B[cur],body=$('#ppb'),foot=$('#ppf');
   let h=`<div class="seg" role="tablist"><button role="tab" data-step="1" aria-selected="${PSTEP===1}">1 · Pull<small>${R.length} in set order</small></button><button role="tab" data-step="2" aria-selected="${PSTEP===2}">2 · File<small>${pulled.size} in binder order</small></button></div>`;
   if(PSTEP===1){
     if(b.dex&&SETF!=='*')h+=`<p class="where">From <b>${esc(whereSet(SETF))}</b></p>`;
+    if(R.length)h+=`<button class="pill ink cookgo" data-cookset>${IC.play} One card at a time</button>`;
     h+=R.length&&b.dex?`<p class="hint">Card not where it should be? Tap <b>Not here</b> and the pocket switches to your next best card, even if it's in another set.</p>`:'';
     h+=R.length?`<p>${cs?'Your complete set box keeps one of each version, so pull cards marked “If spare” only if there’s a duplicate in bulk. ':''}Tick each card as you take it out.</p>`:'<p class="empty-note">Nothing here improves this binder right now.</p>';
     // free cards first; cards whose only copy is in a complete-set box come last, as a check for duplicates
@@ -420,6 +444,25 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(!t.closest('#bmenu,#bsw'))menu(false);
   if(!t.closest('#srch'))$('#qres').hidden=true;
   const sbx=t.closest('[data-sbx]');if(sbx){e.preventDefault();const SB={...((WEIGHTS&&WEIGHTS.sets)||Picker.WEIGHTS.sets)};delete SB[sbx.dataset.sbx];WEIGHTS=Object.assign({},WEIGHTS||{},{sets:SB});store.set('weights',WEIGHTS);analyse();keep(build);settings();return}
+  const tg=t.closest('[data-go]');if(tg&&!e.metaKey&&!e.ctrlKey){e.preventDefault();nav('#'+tg.dataset.go);return}
+  const ck=t.closest('[data-cook]');if(ck){const [id,...s]=ck.dataset.cook.split('|');startCook(id,s.join('|'));return}
+  if(t.closest('#hshuf')){HI++;const hr=homeHero(),L=look(hr.id),sec=$('.hhero');sec.style.setProperty('--tc',L.col);sec.style.color=inkOn(L.col);sec.className='hhero'+(L.border==='rainbow'?' rbw':'')+(Art.lum(L.col)>.7?' lt':'');$('.hhart').innerHTML=binderArt(hr.id);$('.hhtx').innerHTML=hr.h;return}
+  if(t.closest('#hset')){settings();openPanel('sp');return}
+  if(t.closest('#hsearch')){nav('#national-en');setTimeout(()=>{$('#srch').classList.remove('closed');$('#q').focus()},60);return}
+  if(t.closest('#homebtn')){nav('#home');return}
+  if(t.closest('[data-cookset]')){startCook(cur,SETF);return}
+  if($('#cook').open&&CK){
+    if(t.closest('[data-kx]')){$('#cook').close();return}
+    if(t.closest('[data-khome]')){$('#cook').close();nav('#home');return}
+    if(t.closest('[data-klist]')){$('#cook').close();SETF=CK.set;PSTEP=1;pullPanel();openPanel('pp');return}
+    if(t.closest('[data-kprev]')){CK.i=Math.max(0,CK.i-1);cook();return}
+    if(t.closest('[data-kgot]')){cookGot();return}
+    if(t.closest('[data-kundo]')){const it=itemOf(CK.keys[CK.i]);if(it&&have.has(it.k))toggle(it.k);clearInf();cook();return}
+    const kn=t.closest('[data-knh]');if(kn){const s=new Set(store.get('nothere',[]));s.add(kn.dataset.knh);store.set('nothere',[...s]);clearInf();
+      const it=itemOf(CK.keys[CK.i]),n=it&&(info(it)||{}).pick,stay=n&&(CK.set==='*'||!B[cur].dex||n.key===CK.set);
+      if(!stay){CK.keys.splice(CK.i,1);if(CK.i>=CK.keys.length)CK.i=Math.max(0,CK.keys.length-1);if(!CK.keys.length)CK.done=true}
+      toast(n?`Next best: ${fmt(n)}${stay?'':' · now in '+whereOpt(n)}`:'No other card for this pocket');cook();return}
+  }
   const nhb=t.closest('[data-nh]');if(nhb){e.preventDefault();const s=new Set(store.get('nothere',[]));s.add(nhb.dataset.nh);store.set('nothere',[...s]);clearInf();
     const it=itemOf(nhb.dataset.k),n=it&&(info(it)||{}).pick,same=n&&SETF!=='*'&&n.key===SETF;
     toast(n?`Next best: ${fmt(n)}${same?'':' · now in '+whereOpt(n)}`:'No other card for this pocket — it goes on the still-to-find list');pullPanel();keep(build);return}
@@ -464,6 +507,7 @@ document.addEventListener('click',async e=>{const t=e.target;
     case 'wnpull':$('#wn').close();SETF='';PSTEP=1;pullPanel();openPanel('pp');break;
   }});
 document.addEventListener('keydown',e=>{
+  if($('#cook').open&&CK&&!e.target.closest('input,textarea')){if(e.key==='Enter'||e.key===' '){e.preventDefault();const g=$('#cook [data-kgot]');if(g)cookGot();return}if(e.key==='ArrowLeft'){CK.i=Math.max(0,CK.i-1);cook();return}if(e.key==='ArrowRight'){CK.i=Math.min(CK.keys.length-1,CK.i+1);cook();return}}
   if(e.key==='/'&&!e.target.closest('input,textarea')){e.preventDefault();$('#srch').classList.remove('closed');$('#q').focus();return}
   if(e.key==='Escape'){if(!$('#qres').hidden){$('#qres').hidden=true;$('#q').blur();return}if(!$('#bmenu').hidden){menu(false);return}if($('#pp').open){$('#pp').close();return}}
   if(e.target.id==='q'&&qhits.length){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();qsel=(qsel+(e.key==='ArrowDown'?1:qhits.length-1))%qhits.length;[...$('#qres').children].forEach((c,i)=>c.setAttribute('aria-selected',i===qsel))}
@@ -483,7 +527,87 @@ Backend.onRemote=async what=>{if(what==='login'){showLogin();return}
   COMPLETE=store.get('complete',null);WEIGHTS=store.get('weights',null);analyse();keep(()=>open(cur))};
 function showLogin(){const l=$('#login');l.hidden=false;document.body.classList.add('locked');setTimeout(()=>$('#lpw').focus(),50)}
 $('#lform').addEventListener('submit',async e=>{e.preventDefault();$('#lerr').textContent='';try{await Backend.login($('#lpw').value);location.reload()}catch(x){$('#lerr').textContent=x.message}});
-const route=()=>{menu(false);open(location.hash.slice(1))};
+
+/* ---------- home: a tile per binder and box, and the best next thing to do ---------- */
+// run fn as if binder id were open, without touching the page
+function withBinder(id,fn){if(id===cur)return fn();const sv={cur,items,have,picks,S,SETF};
+  cur=id;items=B[id].items;have=new Set(store.get('have-'+id,[]));picks=store.get('pick-'+id,{});S=Object.assign({view:false,dim:false,show:'all'},B[id].def,store.get('s-'+id,{}));clearInf();
+  try{return fn()}finally{({cur,items,have,picks,S,SETF}=sv);clearInf()}}
+function nextActions(){const out=[];if(!AN)return out;
+  for(const id of Object.keys(B)){const b=B[id];if(b.kind==='box')continue;
+    withBinder(id,()=>{SETF='*';const g={};for(const x of sessionRows()){if(x.r.k==='box')continue;const k=b.dex?x.r.o.key:'*';(g[k]=g[k]||[]).push(x)}
+      for(const [k,v] of Object.entries(g))out.push({kind:'pull',id,set:k,n:v.length,where:b.dex?whereSet(k):'your cards'})})}
+  out.sort((a,c)=>c.n-a.n);
+  if(COLL&&Date.now()-COLL.date>7*864e5)out.unshift({kind:'import',days:Math.floor((Date.now()-COLL.date)/864e5)});
+  return out}
+let HI=0,ACTS=null;
+const tileOf=id=>{const b=B[id],L=look(id),bx=b.kind==='box';let n,T;
+  if(bx){n=0;T=0;for(const it of b.items){const x=boxInfo(it);n+=x.got;T+=x.tot}}else{n=(id===cur?have:new Set(store.get('have-'+id,[]))).size;T=b.items.length}
+  return `<a class="tile${L.border==='rainbow'?' rbw':''}${Art.lum(L.col)>.7?' lt':''}" href="#${id}" data-go="${id}" style="--tc:${L.col};color:${inkOn(L.col)}">
+    <div class="tart" style="view-transition-name:art-${id}">${binderArt(id)}</div><h4>${esc(bx?b.t:b.t)}</h4>
+    <div class="tm"><span class="dot${L.greenBg?' w':''}"></span>${n.toLocaleString()} of ${(T||0).toLocaleString()} · ${esc(bx?(b.loc==='jp'?'JP':'EN'):b.s)}</div></a>`};
+function homeHero(){const a=(ACTS||[])[HI%Math.max(1,(ACTS||[]).length)];
+  const shuffle=(ACTS||[]).length>1?`<button class="sq" id="hshuf" aria-label="Show another suggestion">${IC.shuffle}</button>`:'';
+  if(!AN)return {id:'national-en',h:`<small>Get started</small><h2>Load your Dex collection</h2><p>Export your collection from the Dex app as CSV. The planner picks the best card you own for every pocket.</p><div class="row"><label class="pill ink file">${IC.file} Choose CSV<input type="file" accept=".csv,text/csv" data-import></label></div>`};
+  if(!a)return {id:'national-en',h:`<small>All caught up</small><h2>Everything’s filed</h2><p>Every card you own that has a pocket is in its binder. Upload this week’s export when you’ve logged more.</p><div class="row"><label class="pill ink file">${IC.file} Upload export<input type="file" accept=".csv,text/csv" data-import></label></div>`};
+  if(a.kind==='import')return {id:'national-en',h:`<small>Weekly import</small><h2>Time for a new export</h2><p>Your last Dex export was ${a.days} days ago. Upload this week’s so the picks stay current.</p><div class="row"><label class="pill ink file">${IC.file} Upload export<input type="file" accept=".csv,text/csv" data-import></label>${shuffle}</div>`};
+  const b=B[a.id];
+  return {id:a.id,h:`<small>Up next · ${esc(b.t)}${b.dex?' '+esc(b.s):''}</small><h2>${a.n} card${a.n===1?'':'s'} to pull</h2><p>${b.dex?`From ${esc(a.where)}, in set order.`:`For your ${esc(b.t)} binder.`} They’re the best you own for their pockets.</p>
+    <div class="row"><button class="pill ink" data-cook="${a.id}|${esc(a.set)}">${IC.play} Start pulling</button>${shuffle}</div>`}}
+function showHome(){document.body.classList.add('athome');document.title='Binder Planner';document.documentElement.lang='en';
+  if($('#pp').open){$('#pp').close();document.body.classList.remove('side')}
+  if(!B.showcase&&AN)dynamic();ACTS=nextActions();const hr=homeHero(),L=look(hr.id);
+  const ids=Object.keys(B),bs=ids.filter(id=>B[id].kind!=='box'),xs=ids.filter(id=>B[id].kind==='box');
+  $('#homev').innerHTML=`<div class="hwrap"><div class="htop"><h1>Binders</h1><button class="ib" id="hset" aria-label="Settings">${IC.gear}</button></div>
+    <section class="hhero${L.border==='rainbow'?' rbw':''}${Art.lum(L.col)>.7?' lt':''}" style="--tc:${L.col};color:${inkOn(L.col)}"><div class="hhart">${binderArt(hr.id)}</div><div class="hhtx">${hr.h}</div></section>
+    <button class="hsearch" id="hsearch">${IC.search} Find a Pokémon or number</button>
+    <h2 class="hsec">Binders</h2><div class="tiles">${bs.map(tileOf).join('')}</div>
+    ${xs.length?`<h2 class="hsec">Boxes</h2><div class="tiles">${xs.map(tileOf).join('')}</div>`:''}</div>`;
+  $('#homev').hidden=false}
+function leaveHome(){document.body.classList.remove('athome');$('#homev').hidden=true;$('#homev').innerHTML=''}
+// navigate with a shared-element transition where the browser supports it
+function nav(h){const run=()=>{history.pushState(null,'',h);route()};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(run);else run()}
+
+/* ---------- pulling, one card at a time ---------- */
+let CK=null;
+function startCook(id,set){const go=()=>{SETF=set;const R=sessionRows().sort((a,c)=>(a.r.k==='box')-(c.r.k==='box')||(SETF==='*'&&B[cur].dex?whereOpt(a.r.o).localeCompare(whereOpt(c.r.o)):0)||a.n-c.n);
+    if(!R.length){toast('Nothing to pull from here right now');return}
+    CK={id,set,keys:R.map(x=>String(x.it.k)),i:0,done:false};cook();const d=$('#cook');if(!d.open)d.showModal()};
+  if(cur!==id||document.body.classList.contains('athome')){history.pushState(null,'','#'+id);route()}go()}
+const ckNext=from=>{for(let j=from;j<CK.keys.length;j++)if(!have.has(itemOf(CK.keys[j])?.k))return j;return -1};
+function miniSpread(k){const sp=spreadOf(k);if(!sp)return '';const kind=KINDOF[S.layout]||'dex16',per=Art.slotsOf(kind)/2,slots=[];let target=-1;
+  sp.forEach((pg,side)=>{for(let j=0;j<per;j++){const x=pg&&pg!=='cover'?pg.p[j]:null;if(x&&String(x.k)===String(k))target=side*per+j;slots.push(x&&have.has(x.k)?{sp:x.sp,tint:SC[x.sp-1]}:null)}});
+  const L=look(cur);return Art.binder(kind,{color:L.col,cover:L.cover,border:L.border,slots,target})}
+function cook(){const d=$('#cook'),b=B[cur],L=look(cur);if(!CK)return;
+  d.style.setProperty('--kc',L.col);d.style.color=inkOn(L.col);d.classList.toggle('gbg',!!L.greenBg);d.classList.toggle('lt',Art.lum(L.col)>.7);
+  const keys=CK.keys.filter(k=>itemOf(k)),filed=keys.filter(k=>have.has(itemOf(k).k)).length,T=keys.length;
+  const title=CK.set==='*'?(b.dex?'Everything':'All owned cards'):CK.set.split('|')[1];
+  const head=`<div class="kh"><button class="ib" data-kx aria-label="Close">${IC.x}</button><div class="kt"><b>${esc(title)}</b><span>${b.dex&&CK.set!=='*'?esc(whereSet(CK.set).split(' › ')[0])+' → ':''}${esc(b.t)}${b.dex?' '+esc(b.s):''}</span></div><button class="ib" data-klist aria-label="Show as a list">${IC.list}</button></div>
+    <div class="kp"><i style="width:${T?filed*100/T:0}%"></i></div><div class="kc"><span>${filed} filed</span><span>${T-filed} to go</span></div>`;
+  if(CK.done||!T){d.innerHTML=`${head}<div class="kdone"><div class="kdart">${binderArt(cur)}</div><h1>All ${T} filed</h1><p>Nice work. The binder drawing on your home screen has filled in too.</p><div class="row"><button class="pill ink" data-kx>Back to the binder</button><button class="pill soft" data-khome>Home</button></div></div>`;return}
+  const k=CK.keys[CK.i],it=itemOf(k);if(!it){CK.keys.splice(CK.i,1);return cook()}
+  const inf=info(it),r=rel(it,inf,'*')||rel(it,inf),o=(r&&r.o)||(inf&&inf.pick)||{},isF=have.has(it.k),p=place[it.k]||{};
+  const nx=ckNext(CK.i+1),ni=nx>=0?itemOf(CK.keys[nx]):null,no=ni?((rel(ni,info(ni),'*')||{}).o||{}):null;
+  const num=String(o.num||it.num||'').split('/')[0],nm=b.dex?(o.name||it.en):it.name;
+  const chips=[b.dex?'#'+String(it.sp).padStart(4,'0'):'',o.variant&&o.variant!=='Normal'?o.variant:'',o.label||'',r&&r.k==='box'?'If spare':'',r&&r.k==='up'?'Upgrade':''].filter(Boolean);
+  const findTxt=b.dex?`${esc(whereOpt(o))}, number ${esc(num)}`:`${esc(it.setName||'')} ${esc(num)}`;
+  d.innerHTML=`${head}<div class="kstage">${ni&&ni.sp?`<div class="kghost">${Art.sleeved({sp:ni.sp,tint:SC[ni.sp-1],name:no&&no.name||ni.en,num:no&&no.num||''},132,184)}</div>`:''}
+      <div class="kbig${isF?' filed':''}">${it.sp?Art.sleeved({sp:it.sp,tint:SC[it.sp-1],special:!!o.spec||!!it.lbl,rh:/Reverse/.test(o.variant||''),name:nm,num:o.num||''},172,240):`<div class="knos">${art(it)}</div>`}${isF?'<span class="kok">Filed</span>':''}</div></div>
+    <div class="ksheet"><small>Card ${CK.i+1} of ${CK.keys.length}</small><h1 class="${b.jp?'jp':''}">${esc(b.jp?it.name:nm)}</h1>${b.jp&&it.en!==it.name?`<p class="ken">${esc(it.en)}</p>`:''}
+      <div class="kchips">${chips.map(c=>`<span${c==='If spare'?' class="spare"':''}>${esc(c)}</span>`).join('')}</div>
+      <div class="ksteps"><div class="kst"><div class="kn">${esc(num||'—')}</div><div><b>FIND IT</b><span>${findTxt}</span>${r&&r.k==='box'?'<em>Only if there’s a duplicate in bulk</em>':''}</div></div>
+        <div class="kst kf"><div><b>FILE IT</b><span>Page ${p.page||'—'}</span><em>Row ${p.row||'—'} · pocket ${p.col||'—'}</em></div><div class="kmini">${miniSpread(it.k)}</div></div></div>
+      ${b.dex&&o.id&&!isF?`<button class="knh" data-knh="${esc(o.id)}">Not here? Use my next best card</button>`:'<span class="knh"></span>'}
+      <div class="kfoot"><button class="ib" data-kprev aria-label="Previous card"${CK.i?'':' disabled'}>${IC.back}</button>
+        ${isF?`<button class="got undo" data-kundo><b>Undo</b><span class="nx"><span><em>Filed</em>tap to take it out</span></span></button>`
+          :`<button class="got" data-kgot><b>Got it</b>${ni?`<span class="nx"><span><em>Next</em>${esc(no&&no.name||ni.en)}${no&&no.num?' · '+esc(String(no.num).split('/')[0]):''}</span>${ni.sp?`<span class="th" style="--nc:${Art.mix(Art.safeTint(SC[ni.sp-1]||'#999999'),'#ffffff',.4)}"><svg viewBox="0 0 96 96" width="38" height="38">${Art.sprite(ni.sp,0,0,96)}</svg></span>`:''}</span>`:'<span class="nx"><span><em>Last one</em>then you’re done</span></span>'}</button>`}</div></div>`}
+function cookGot(){const k=CK.keys[CK.i],it=itemOf(k);if(!it)return;
+  if(B[cur].dex){const inf=info(it),r=rel(it,inf,'*')||rel(it,inf);if(r&&r.o&&r.o.id){picks[it.k]=r.o.id;store.set('pick-'+cur,picks,{t:'map',key:'pick-'+cur,field:String(it.k),v:r.o.id})}}
+  have.add(it.k);store.set('have-'+cur,[...have],{t:'have',key:'have-'+cur,k:it.k,on:true});const pl=pulledOf();pl.delete(String(it.k));savePulled(pl);clearInf();
+  const nx=ckNext(CK.i+1);if(nx<0){const back=ckNext(0);if(back<0)CK.done=true;else CK.i=back}else CK.i=nx;cook()}
+
+$('#cook').addEventListener('close',()=>{if(!document.body.classList.contains('athome')){keep(build)}});
+const route=()=>{menu(false);const h=location.hash.slice(1);if(!h||h==='home'){showHome();return}leaveHome();open(h)};
 addEventListener('hashchange',route);
 const mode=await Backend.detect();
 if(mode==='login'){showLogin();return}
