@@ -68,7 +68,7 @@ const store={get(k,d){try{const v=localStorage.getItem('dexb-'+k);return v==null
   set(k,v,op){try{localStorage.setItem('dexb-'+k,JSON.stringify(v))}catch(e){}Backend.op(op||{t:'set',key:k,v})}};
 /* ---------- binders ---------- */
 const GENS=[1,152,252,387,494,650,722,810,906],GN=['Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea'];
-const SETN={BS:'Base Set',JU:'Jungle',FO:'Fossil',TR:'Team Rocket'};
+const SETN={BS:'Base Set',JU:'Jungle',FO:'Fossil',TR:'Team Rocket',G1:'Gym Heroes',PR:'Wizards Promos'};
 const EC={Fire:'#e8542c',Water:'#2f86d6',Grass:'#3f9a3a',Lightning:'#e2b310',Psychic:'#8b4fb8',Fighting:'#a85a2a','Double Colorless':'#8d8f94',Potion:'#5aa58e','Full Heal':'#5aa58e'};
 const pad=n=>'#'+String(n).padStart(4,'0');
 const dex=lang=>D.en.map((n,i)=>({k:i+1,num:i+1,lab:pad(i+1),name:lang==='jp'?D.jp[i]:n,en:n,sp:i+1,grp:GENS.indexOf(i+1)}));
@@ -76,8 +76,8 @@ const set=codes=>codes.flatMap(c=>D.sets[c].map(([s,no,tot,name,r,dx,kind],j)=>(
 const B={
  'national-en':{sec:'National Dex',kind:'dex',dex:true,loc:'en',t:'National Dex',s:'English',items:dex('en'),groups:GN,gl:'Start each generation on a new page',def:{layout:'4x4',ppb:30,right:true,gennew:false}},
  'national-jp':{sec:'National Dex',kind:'dex',dex:true,loc:'jp',t:'National Dex',s:'Japanese',jp:true,items:dex('jp'),groups:GN,gl:'Start each generation on a new page',def:{layout:'4x4',ppb:30,right:true,gennew:false}},
- 'base-jungle':{sec:'Vintage',kind:'vintage',t:'Base + Jungle',s:'Top loaders',items:set(['BS','JU']),groups:['Base Set','Jungle'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:true}},
- 'fossil-rocket':{sec:'Vintage',kind:'vintage',t:'Fossil + Rocket',s:'Top loaders',items:set(['FO','TR']),groups:['Fossil','Team Rocket'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:0,right:true,gennew:true}}};
+ 'base-jungle':{sec:'Vintage',kind:'vintage',t:'Base · Jungle · Fossil',s:'Top-loader folder 1',items:set(['BS','JU','FO']),groups:['Base Set','Jungle','Fossil'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:36,right:true,gennew:true}},
+ 'fossil-rocket':{sec:'Vintage',kind:'vintage',t:'Rocket · Gym · Promos',s:'Top-loader folder 2',items:set(['TR','G1','PR']),groups:['Team Rocket','Gym Heroes','Wizards Promos'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:36,right:true,gennew:true}}};
 {const old=store.get('have',null),os=store.get('s',null);if(old&&!store.get('have-national-en',null)){store.set('have-national-en',old);if(os)store.set('s-national-en',os)}}
 let cur,S,have,place={},items,picks={},pages=[],vols=[];
 let COLL=null,AN=null,COMPLETE=null,WEIGHTS=null,SETF='',PSTEP=1,INF=new Map(),SETVAR={},NH=null,SETINFO={},SIREQ=new Set();
@@ -263,7 +263,7 @@ function buildBox(){const b=B[cur];pages=[];vols=[];place={};clearInf();
   const m=$('#m');m.innerHTML=`<div class="boxv">${h}</div>`;m.className=['boxmode',b.jp?'jp':'',AN?'coll':''].join(' ');
   $('#gens').innerHTML=sets.map((s,i)=>`<button data-bx="bx${i}">${esc(s.name)}</button>`).join('');
   hero()}
-const RS={c:'●',u:'◆',r:'★',h:'★H',s:'★S'};
+const RS={c:'●',u:'◆',r:'★',h:'★H',s:'★S',p:'PROMO'};
 function slotHTML(it){if(!it)return '<div class="slot empty"></div>';const b=B[cur],pop=$('#pp').open,h=have.has(it.k),inf=info(it),r=pop&&SETF?rel(it,inf):null;
   const line=r?({up:'↑ ',box:'If spare · ',fill:'',alt:'Alt · '}[r.k]+(b.dex?strip(r.o):(r.o.vars||[]).join(' · '))):inf?inf.line:'';
   const flag=inf&&inf.st?`<span class="flag">${inf.st==='up'?'↑ better':'check'}</span>`:'';
@@ -618,6 +618,10 @@ if(mode==='server'){
   await Backend.pull();try{COLL=await Backend.collection()}catch(e){try{COLL=JSON.parse(localStorage.getItem('dexb-coll'))}catch(x){}}
 }else{try{COLL=JSON.parse(localStorage.getItem('dexb-coll'))}catch(e){}}
 COMPLETE=store.get('complete',null);WEIGHTS=store.get('weights',null);
+// 2.5: Fossil moved from folder 2 to folder 1; carry its ticks across once
+if(!store.get('mig-vintage-2026-12',false)){const a=new Set(store.get('have-base-jungle',[])),bk=store.get('have-fossil-rocket',[]),fo=bk.filter(k=>/^FO\d/.test(k));
+  if(fo.length){fo.forEach(k=>a.add(k));store.set('have-base-jungle',[...a]);store.set('have-fossil-rocket',bk.filter(k=>!/^FO\d/.test(k)))}
+  const s1=store.get('s-base-jungle',null),s2=store.get('s-fossil-rocket',null);if(s1)store.set('s-base-jungle',{...s1,ppb:36});if(s2)store.set('s-fossil-rocket',{...s2,ppb:36});store.set('mig-vintage-2026-12',true)}
 analyse();route();
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 

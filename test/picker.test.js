@@ -104,3 +104,12 @@ test('Master Ball patterns and 30th Anniversary stamps get their own scores; jum
   assert.equal(M[0].variant, 'Master Ball Holo'); assert.equal(M[0].base, P.WEIGHTS.master);
   assert.equal(B.length, 1); assert.equal(B[0].base, P.WEIGHTS.stamp);       // the jumbo never shows up
 });
+
+test('Gym Heroes and Wizards promos are read into the vintage folders, promos by number alone', () => {
+  const head = 'Type;Category;Locale;Series;Set;Id;Number;Name;Variant;Rarity;Illustrator;Quantity;Note 1;Note 2;Note 3;Note 4;Note 5;Folder Quantity;Position;Placeholder;Placeholder Kind;Rules';
+  const row = (set, id, num, name, variant) => ['collection', '', 'International', 'Base', set, id, num, name, variant, 'Promo', '', '1', '', '', '', '', '', '', '', '', '', ''].join(';');
+  const csv = [head, row('Wizards Black Star Promos', 'basep', '2', 'Electabuzz', 'Normal'), row('Wizards Black Star Promos', 'basep', '', 'Ancient Mew', 'Normal'),
+    row('Gym Heroes', 'gym1', '6/132', "Lt. Surge's Electabuzz", 'Holo')].join('\n');
+  const A = P.analyse(P.readExport(Buffer.from('\ufeff' + csv, 'utf16le')).C, D.en, {});
+  assert.deepEqual(A.vintage.PR2, ['Normal']); assert.deepEqual(A.vintage.PR54, ['Normal']); assert.deepEqual(A.vintage.G16, ['Holo']);
+});

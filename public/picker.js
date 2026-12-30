@@ -72,7 +72,8 @@ function readExport(buf) {
 const SPECIAL = { 'Special Illustration Rare': 5, 'Special Art Rare': 5, 'Illustration Rare': 4, 'Art Rare': 4, 'Ultra Rare': 3, 'Hyper Rare': 3, 'Mega Hyper Rare': 3, 'Mega Attack Rare': 3, 'Shiny Rare': 3, 'Shiny Ultra Rare': 3, 'Super Rare': 3, 'Character Rare': 4, 'Character Super Rare': 5 };
 const SHORT = { 'Special Illustration Rare': 'SIR', 'Special Art Rare': 'SAR', 'Illustration Rare': 'IR', 'Art Rare': 'AR', 'Ultra Rare': 'UR', 'Hyper Rare': 'HR', 'Mega Hyper Rare': 'MHR', 'Mega Attack Rare': 'MAR', 'Shiny Rare': 'S', 'Shiny Ultra Rare': 'SSR', 'Double Rare': 'RR', 'Triple Rare': 'RRR', 'Holo Rare': 'H', 'Rare': 'R', 'Uncommon': 'U', 'Common': 'C', 'ACE SPEC Rare': 'ACE', 'Promo': 'PR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
 const NOT_POKEMON = /\b(doll|energy|fossil|plush|figure)$/i;
-const VINTAGE = { 'Base Set': 'BS', 'Jungle': 'JU', 'Fossil': 'FO', 'Team Rocket': 'TR' };
+// sets that live in the top-loader folders. Promos are numbered without a set total, so they match by number alone
+const VINTAGE = { 'Base Set': 'BS', 'Jungle': 'JU', 'Fossil': 'FO', 'Team Rocket': 'TR', 'Gym Heroes': 'G1', 'Wizards Black Star Promos': 'PR', 'Wizards of the Coast Promos': 'PR', 'Wizards Promos': 'PR', 'WoTC Promo': 'PR' };
 // Card quality points. Editable in Settings; these are the defaults.
 // sets: points added to a set's regular cards (not its special rares), for sets that are rarer or nicer than their rarity says.
 // A bonus never lifts a card above an ultra rare.
@@ -127,7 +128,8 @@ function analyse(C, speciesEN, opts = {}) {
   for (const [loc, set, code, num, name, variant, rar, qty] of C) {
     if (qty <= 0 || /jumbo/i.test(variant)) continue;   // jumbo cards don't fit a pocket
     const m = num.match(/^(\d+)\s*\/\s*(\d+)$/), n = m ? +m[1] : 0, tot = m ? +m[2] : 0, key = loc + '|' + set;
-    if (loc === 'en' && VINTAGE[set] && m) { const k = VINTAGE[set] + n; (out.vintage[k] || (out.vintage[k] = [])).push(variant) }
+    const vn = VINTAGE[set] === 'PR' ? (/ancient mew/i.test(name) ? 54 : parseInt(num, 10) || 0) : n;
+    if (loc === 'en' && VINTAGE[set] && vn) { const k = VINTAGE[set] + vn; (out.vintage[k] || (out.vintage[k] = [])).push(variant) }
     if (loc === 'en' && VINTAGE[set] && qty < 2) continue; // lives in the vintage binders
     const s = species(name);
     const secret = !!m && n > tot, spec = SPECIAL[rar] || (secret ? 4 : 0);
