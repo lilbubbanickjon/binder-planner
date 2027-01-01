@@ -82,6 +82,24 @@ const B={
 let cur,S,have,place={},items,picks={},pages=[],vols=[];
 let COLL=null,AN=null,COMPLETE=null,WEIGHTS=null,SETF='',PSTEP=1,INF=new Map(),SETVAR={},NH=null,SETINFO={},SIREQ=new Set();
 function clearInf(){INF.clear();NH=null}
+let NHQ='',NHSORT='set';
+function nhRows(ids,{groups=true,judge=true}={}){const cs=ids.map(id=>AN&&AN.cards[id]).filter(Boolean);if(!cs.length)return '';
+  const byNum=(a,c)=>a.set.localeCompare(c.set)||parseInt(a.num)-parseInt(c.num)||a.variant.localeCompare(c.variant);
+  const order=NHSORT==='name'?(a,c)=>a.name.localeCompare(c.name)||byNum(a,c):NHSORT==='recent'?(a,c)=>ids.indexOf(c.id)-ids.indexOf(a.id):byNum;
+  cs.sort(order);let h='',last='';
+  const verdict=o=>{if(!judge||!o.sp)return '';const b=B['national-'+o.loc];if(!b)return '';const it=b.items.find(x=>x.sp===o.sp);if(!it)return '';
+    const cur_=withBinder('national-'+o.loc,()=>{const i=info(it);return i&&i.pick}),score=o.score||0;
+    if(!cur_)return '<em class="nv up">Would fill an empty pocket</em>';return score>(cur_.score||0)+.5?'<em class="nv up">Would beat your current card</em>':'<em class="nv">Current card is as good</em>'};
+  for(const o of cs){const g=`${o.loc==='jp'?'JP':'EN'} · ${o.set}`;
+    if(groups&&NHSORT!=='name'&&NHSORT!=='recent'&&g!==last){last=g;const n=cs.filter(x=>`${x.loc==='jp'?'JP':'EN'} · ${x.set}`===g).length;
+      h+=`<li class="nhg"><b>${esc(g)}</b>${n>1?`<button class="btn sm ghost" data-unnhset="${esc(o.loc+'|'+o.set)}">Restore all ${n}</button>`:''}</li>`}
+    h+=`<li data-nhrow="${esc(o.id)}"><span class="num">${esc(String(o.num).split('/')[0])}</span><span class="t"><b>${esc(o.name)}</b><small>${groups&&NHSORT==='set'?'':esc(o.set)+' · '}${esc(o.variant)}${o.label?' · '+esc(o.label):''}</small>${verdict(o)}</span><span class="acts"><button class="btn sm" data-unnh="${esc(o.id)}">Restore</button></span></li>`}
+  return h}
+function renderNh(){const el=$('#nhlist');if(!el)return;const q=NHQ.trim().toLowerCase();
+  const ids=[...nh()].filter(id=>{const o=AN&&AN.cards[id];return o&&(!q||`${o.name} ${o.set} ${o.num} ${o.variant}`.toLowerCase().includes(q))});
+  el.innerHTML=ids.length?nhRows(ids):`<li class="nhg"><span>${nh().size?'No matches':'Nothing marked “not here”'}</span></li>`;
+  const sm=$('#nhsum');if(sm)sm.textContent=`${nh().size} card${nh().size===1?'':'s'} skipped in pull lists`}
+const unNh=ids=>{const s=new Set(store.get('nothere',[]));ids.forEach(i=>s.delete(i));store.set('nothere',[...s]);clearInf();keep(build)};
 // cards you've said aren't in your bulk: skipped, so the next best card takes over
 const nh=()=>NH||(NH=new Set(store.get('nothere',[])));
 const STATIC=Object.keys(B);
@@ -338,6 +356,9 @@ function pullPanel(){const b=B[cur],body=$('#ppb'),foot=$('#ppf');
       const g=SETF==='*'&&whereOpt(r.o)!==last?`<div class="grp"><span>${esc(last=whereOpt(r.o))}</span></div>`:'';
       return sh+g+`<label class="chk"><input type="checkbox" data-pk="${it.k}"${pulled.has(String(it.k))?' checked':''}><span class="num">${esc(r.o.num.split('/')[0])}</span><span class="t">${esc(r.o.name)}<small>${sub(r)}</small></span>${tag[r.k]}${b.dex&&r.o.id?`<button class="nhb" data-nh="${esc(r.o.id)}" data-k="${esc(String(it.k))}" title="Not in your bulk? Skip it and use the next best card">Not here</button>`:''}</label>`}).join('');
 
+    // cards from this set you've marked "not here": restore them right here, e.g. after opening packs
+    if(b.dex){const ids=[...nh()].filter(id=>{const o=AN.cards[id];return o&&o.loc===b.loc&&(SETF==='*'||o.key===SETF)});
+      if(ids.length){const sv=NHSORT;NHSORT='set';h+=`<details class="acc nhpp"${ids.length<=6?' open':''}><summary><span class="t">Marked “not here”<small>${ids.length} card${ids.length===1?'':'s'}${SETF==='*'?'':' from this set'} · restore any you now have</small></span>${IC.chev}</summary><div class="in"><ul class="ops nho">${nhRows(ids,{groups:SETF==='*'})}</ul></div></details>`;NHSORT=sv}}
     foot.innerHTML=`<button class="btn pri" data-step="2"${pulled.size?'':' disabled'}>File ${pulled.size} card${pulled.size===1?'':'s'}</button><button class="btn sm ghost" id="setcopy">Copy checklist</button>`;
   }else{
     const P=R.filter(x=>pulled.has(String(x.it.k))).sort((a,c)=>{const p=place[a.it.k],q=place[c.it.k];return p.page-q.page||p.row-q.row||p.col-q.col});
@@ -360,7 +381,7 @@ function placeCards(ks){const pulled=pulledOf();for(const k of ks){const it=item
   savePulled(pulled);keep(build);pullPanel()}
 function openPanel(id){for(const d of document.querySelectorAll('.panel[open]'))if(d.id!==id)d.close();const d=$('#'+id);if(!d.open){id==='sp'?d.showModal():d.show()}document.body.classList.toggle('side',id==='pp');}
 /* ---------- settings ---------- */
-function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(COLL.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+function settings(){setTimeout(renderNh,0);const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(COLL.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
   const sw=(id,t,s,on)=>`<label class="sw"><span class="t">${t}${s?`<small>${s}</small>`:''}</span><input type="checkbox" data-s="${id}"${on?' checked':''}></label>`;
   let csets='';if(AN){const rows=Object.entries(AN.sets).filter(([k,s])=>s.total>=20&&!VINT.test(k)).sort((a,c)=>c[1].pct-a[1].pct||a[0].localeCompare(c[0]));
     const grp=loc=>rows.filter(([,s])=>s.loc===loc).map(([k,s])=>`<label><input type="checkbox" value="${esc(k)}"${AN.complete.has(k)?' checked':''}> ${esc(s.set)}<small>${s.owned}/${s.total} · ${s.pct}%</small></label>`).join('');
@@ -375,7 +396,7 @@ function settings(){const b=B[cur],srv=Backend.mode==='server',d=COLL?new Date(C
     <div class="sw"><span class="t">${COLL?`Dex export from ${esc(d)}<small>${COLL.C.length.toLocaleString()} cards${COLL.source?' · '+esc(COLL.source):''}</small>`:'No collection loaded<small>Export CSV from the Dex app</small>'}</span><label class="btn sm pri file">${COLL?'Upload new export':'Choose CSV'}<input type="file" accept=".csv,text/csv" data-import></label></div>
     ${csets}
     ${srv?`<p style="margin:10px 0 0">Or drop the CSV into the <b>inbox</b> folder on your server and it imports within a minute.</p>
-      ${nh().size?`<details class="acc"><summary><span class="t">Marked “not here”<small>${nh().size} card${nh().size===1?'':'s'} skipped in pull lists</small></span>${IC.chev}</summary><div class="in"><ul class="ops nho">${[...nh()].map(id=>AN&&AN.cards[id]).filter(Boolean).sort((a,c)=>a.name.localeCompare(c.name)).map(o=>`<li><span class="t"><b>${esc(o.name)}</b><small>${o.loc==='jp'?'JP':'EN'} · ${esc(o.set)} ${esc(o.num)}${o.variant!=='Normal'?' · '+esc(o.variant):''}</small></span><span class="acts"><button class="btn sm" data-unnh="${esc(o.id)}">Restore</button></span></li>`).join('')}</ul><p style="margin-top:10px"><button class="btn sm ghost" id="nhclear">Restore all</button></p></div></details>`:''}<details class="acc" id="hist"><summary><span class="t">Import history<small>What changed each time you imported</small></span>${IC.chev}</summary><div class="in" id="histb"><p>Loading…</p></div></details>`:''}
+      ${nh().size?`<details class="acc" id="nhacc"><summary><span class="t">Marked “not here”<small id="nhsum">${nh().size} card${nh().size===1?'':'s'} skipped in pull lists</small></span>${IC.chev}</summary><div class="in"><div class="nhbar"><input type="search" id="nhq" placeholder="Filter by name, set or number" value="${esc(NHQ)}"><select id="nhsort" aria-label="Sort"><option value="set"${NHSORT==='set'?' selected':''}>By set</option><option value="name"${NHSORT==='name'?' selected':''}>By name</option><option value="recent"${NHSORT==='recent'?' selected':''}>Newest first</option></select></div><ul class="ops nho" id="nhlist"></ul><p style="margin-top:10px"><button class="btn sm ghost" id="nhclear">Restore all</button></p></div></details>`:''}<details class="acc" id="hist"><summary><span class="t">Import history<small>What changed each time you imported</small></span>${IC.chev}</summary><div class="in" id="histb"><p>Loading…</p></div></details>`:''}
     <h3>Scoring</h3>
     <details class="acc"><summary><span class="t">Card scores<small>How much each kind of card is worth when ranking options</small></span>${IC.chev}</summary><div class="in">
       <p>Higher wins. The best option for a pocket shows as 100%, the rest relative to it.</p>
@@ -478,8 +499,10 @@ document.addEventListener('click',async e=>{const t=e.target;
   const pl=t.closest('[data-place]');if(pl){placeCards([pl.dataset.place]);toast('Placed');return}
   const jp=t.closest('[data-jump]');if(jp){jump(jp.dataset.jump);if(innerWidth<=1100)$('#pp').close();return}
   const lay=t.closest('[data-layout]');if(lay){S.layout=lay.dataset.layout;save('layout');keep(build);settings();return}
-  const un=t.closest('[data-unnh]');if(un){const s=new Set(store.get('nothere',[]));s.delete(un.dataset.unnh);store.set('nothere',[...s]);clearInf();keep(build);
-    if($('#det').open)detail($('#det').dataset.k);if($('#sp').open)settings();if($('#pp').open)pullPanel();toast('Back in the running');return}
+  const un=t.closest('[data-unnh],[data-unnhset]');if(un){e.preventDefault();
+    const ids=un.dataset.unnh?[un.dataset.unnh]:[...nh()].filter(id=>{const o=AN.cards[id];return o&&o.loc+'|'+o.set===un.dataset.unnhset});unNh(ids);
+    if(un.closest('#sp')){renderNh()}else if(un.closest('#ppb')){const y=$('#ppb').scrollTop;pullPanel();$('#ppb').scrollTop=y}else if($('#det').open)detail($('#det').dataset.k);
+    toast(ids.length>1?`${ids.length} cards back in the running`:'Back in the running');return}
   const use=t.closest('[data-use]');if(use){const it=itemOf($('#det').dataset.k);setPick(it.k,use.dataset.use);INF.delete(it.k);redraw(it.k);detail(it.k);return}
   switch(t.closest('button')?.id){
     case 'bsw':menu($('#bmenu').hidden);break;
@@ -496,7 +519,7 @@ document.addEventListener('click',async e=>{const t=e.target;
         const o=inf.pick,G=o.tier===2?gb:g,w=B[cur].dex?whereOpt(o):o.set;(G[w]||(G[w]=[])).push([parseInt(o.num)||0,`  ${o.num} ${o.name}${o.variant!=='Normal'?' ('+o.variant+')':''}${o.label?' ['+o.label+']':''} ${to}`])}
       const fg=g=>Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,l])=>s+'\n'+l.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('\n')).join('\n\n');
       try{await navigator.clipboard.writeText(`Pull list — ${B[cur].t} ${B[cur].s}\n\nPULL NOW\n\n${fg(g)}${Object.keys(gb).length?'\n\n\nONLY IF YOU HAVE A SPARE\n\n'+fg(gb):''}`);toast('Pull list copied')}catch(x){toast('Copy was blocked by the browser')}break}
-    case 'nhclear':store.set('nothere',[]);clearInf();keep(build);settings();toast('Every card is back in the running');break;
+    case 'nhclear':store.set('nothere',[]);clearInf();keep(build);renderNh();toast('Every card is back in the running');break;
     case 'cmiss':{const miss=items.filter(it=>!have.has(it.k)&&!(info(it)||{}).pick).map(it=>`${it.lab} ${it.name}${B[cur].jp?' ('+it.en+')':''} — p${place[it.k].page}`);
       try{await navigator.clipboard.writeText(miss.join('\n'));toast(`Copied ${miss.length} still to find`)}catch(x){toast('Copy was blocked by the browser')}break}
     case 'csave':COMPLETE=[...document.querySelectorAll('.cset input:checked')].map(i=>i.value);store.set('complete',COMPLETE);analyse();keep(build);settings();toast(`${COMPLETE.length} complete sets saved`);break;
@@ -514,6 +537,8 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Enter'){e.preventDefault();pickQ(qhits[qsel].k)}}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.slot[data-k]')){e.preventDefault();detail(e.target.dataset.k)}});
 $('#q').addEventListener('input',e=>search(e.target.value));
+document.addEventListener('input',e=>{if(e.target.id==='nhq'){NHQ=e.target.value;renderNh()}});
+document.addEventListener('change',e=>{if(e.target.id==='nhsort'){NHSORT=e.target.value;renderNh()}});
 $('#q').addEventListener('focus',e=>{if(e.target.value)search(e.target.value)});
 $('#q').addEventListener('blur',()=>{if(innerWidth<=760&&!$('#q').value)setTimeout(()=>$('#srch').classList.add('closed'),150)});
 $('#pp').addEventListener('close',()=>{document.body.classList.remove('side');if(SETF){SETF='';keep(build)}});

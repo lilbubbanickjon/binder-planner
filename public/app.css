@@ -418,3 +418,11 @@ dialog.cook[open]{display:flex}dialog.cook::backdrop{background:var(--kc)}
 #hero .ring{text-align:left;margin:0;order:2}
 @media(min-width:721px){#hero .htx,#hero .ring,#hero .meter,#hero .stats,#hero .onboard{max-width:min(640px,56%)}}
 #hero .onboard{color:var(--ink)}
+
+/* not-here lists */
+.nhbar{display:flex;gap:8px;margin-bottom:10px}.nhbar input{flex:1;min-width:0;height:40px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px;font:inherit}
+.nhbar select{height:40px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 12px;font:inherit}
+.ops.nho li{grid-template-columns:34px 1fr auto;align-items:center}.ops.nho .num{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700;text-align:right}
+.ops.nho li.nhg{display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;padding:12px 2px 4px;border:0}.ops.nho li.nhg b{font-size:13px;letter-spacing:.02em}
+.nv{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--mute);margin-top:2px}.nv.up{color:var(--ink)}
+.nhpp{margin-top:18px}
