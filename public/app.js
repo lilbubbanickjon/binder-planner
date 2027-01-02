@@ -80,7 +80,7 @@ const B={
  'fossil-rocket':{sec:'Vintage',kind:'vintage',t:'Rocket · Gym · Promos',s:'Top-loader folder 2',items:set(['TR','G1','PR']),groups:['Team Rocket','Gym Heroes','Wizards Promos'],gl:'Start each set on a new page',def:{layout:'3x3',ppb:36,right:true,gennew:true}}};
 {const old=store.get('have',null),os=store.get('s',null);if(old&&!store.get('have-national-en',null)){store.set('have-national-en',old);if(os)store.set('s-national-en',os)}}
 let cur,S,have,place={},items,picks={},pages=[],vols=[];
-let COLL=null,AN=null,COMPLETE=null,WEIGHTS=null,SETF='',PSTEP=1,INF=new Map(),SETVAR={},NH=null,SETINFO={},SIREQ=new Set();
+let FSI={},COLL=null,AN=null,COMPLETE=null,WEIGHTS=null,SETF='',PSTEP=1,INF=new Map(),SETVAR={},NH=null,SETINFO={},SIREQ=new Set();
 function clearInf(){INF.clear();NH=null}
 let NHQ='',NHSORT='set';
 function nhRows(ids,{groups=true,judge=true}={}){const cs=ids.map(id=>AN&&AN.cards[id]).filter(Boolean);if(!cs.length)return '';
@@ -106,8 +106,12 @@ const STATIC=Object.keys(B);
 const VAB=v=>[...new Set(v.map(x=>x.replace('1st Edition','1st Ed').replace('Unlimited (1999–2000)','Unlimited').replace(/^Normal$/,'Unlimited').replace('Shadowless','Shadowless')))].join(' · ');
 const art=it=>it.kind==='x'?'<span class="ic t">?</span>':it.kind==='e'?`<span class="ic" style="--e:${EC[it.name.replace(' Energy','')]||'#777'}">${it.name.startsWith('Double')?'DCE':esc(it.name[0])}</span>`:it.kind==='t'?'<span class="ic t">T</span>':`<span class="sp" style="background-position:${((it.sp-1)%32)*100/31}% ${Math.floor((it.sp-1)/32)*100/32}%"></span>`;
 const VINT=/^en\|(Base Set|Jungle|Fossil|Team Rocket)$/;
+// every version of a card in a master-set folder belongs in the showcase, not just the version the folder lists
+function masterReserved(){const r=Picker.reservedFrom(COLL.folders),cards={};
+  for(const [name,rows] of Object.entries(COLL.folders||{})){if(name==='Wishlist'||new Set(rows.map(x=>x[4])).size>12)continue;for(const x of rows)cards[[x[0],x[1],x[3]].join('|')]=name}
+  for(const c of COLL.C){const n=cards[[c[0],c[1],c[3]].join('|')],k=[c[0],c[1],c[3],c[5]].join('|');if(n&&!r[k])r[k]=n}return r}
 function defaultComplete(sets){return Object.entries(sets).filter(([k,s])=>s.total>=20&&s.pct>=50&&!VINT.test(k)).map(([k])=>k)}
-function analyse(){clearInf();try{if(!COLL){AN=null;dynamic();return}const o={weights:WEIGHTS||{},wishlist:(COLL.folders||{}).Wishlist||[],reserved:Picker.reservedFrom(COLL.folders)};
+function analyse(){clearInf();try{if(!COLL){AN=null;dynamic();return}const o={weights:WEIGHTS||{},wishlist:(COLL.folders||{}).Wishlist||[],reserved:masterReserved()};
   const keys=COMPLETE||defaultComplete(Picker.analyse(COLL.C,D.en,{...o,complete:[]}).sets);AN=Picker.analyse(COLL.C,D.en,{...o,complete:keys});AN.complete=new Set(keys);
   if(!COMPLETE){COMPLETE=keys;store.set('complete',COMPLETE)}}catch(e){console.error(e);AN=null;toast('Couldn’t read the saved collection — import it again')}dynamic()}
 /* binders built from your collection: complete-set binders and the hits binder */
@@ -117,14 +121,23 @@ function dynamic(){for(const k of Object.keys(B))if(!STATIC.includes(k))delete B
   const hits=Object.values(AN.cards).filter(c=>c.spec&&c.sp&&!c.folder&&!(c.sp&&pickOf(c.loc,c.sp)===c.id)).sort((a,c)=>a.loc.localeCompare(c.loc)||a.set.localeCompare(c.set)||parseInt(a.num)-parseInt(c.num));
   const own=new Set(COLL.C.map(r=>[r[0],r[1],r[3],r[5]].join('|'))),LN={en:'English',jp:'Japanese'};
   // the showcase binder: each Pokémon's master set (a Dex folder), then the hits that didn't make another binder
-  const sc=[],sg=[],grpOf=g=>sg[sg.length-1]===g?-1:sg.push(g)-1;
+  const fneed={},sc=[],sg=[],grpOf=g=>sg[sg.length-1]===g?-1:sg.push(g)-1;
   for(const [fname,rows] of Object.entries(COLL.folders||{})){if(fname==='Wishlist'||!rows.length)continue;
-    const its=rows.map(r=>{const key=[r[0],r[1],r[3],r[5]].join('|'),sp=AN.speciesOf(r[4]);return {k:'f:'+key,f:fname,num:parseInt(r[3])||0,lab:`${r[1]} ${r[3]}`,name:r[4],en:r[4],sp,kind:sp?undefined:'t',setName:r[1],loc:r[0],variant:r[5],owned:own.has(key),spName:sp?D.en[sp-1]:''}});
+    // a master set wants every version of each card, so expand each folder card to all the versions Dex lists (and any you own)
+    if(new Set(rows.map(r=>r[4])).size>12)continue; // a whole-set folder (e.g. Base Set variants) lives in its set's binder
+    const seen=new Set(),its=[];
+    for(const r of rows){const m=r[3].match(/^(\d+)\s*\/\s*\d+$/),vs=new Set([r[5]]);
+      if(m){const lv=(COLL.V||{})[r[0]+'|'+r[1]+'|'+(+m[1])]||[];for(const v of lv)vs.add(v);for(const c of COLL.C)if(c[0]===r[0]&&c[1]===r[1]&&c[3]===r[3])vs.add(c[5]);
+        // Dex didn't list this card's versions: ask TCGdex (numbered cards inside the set only; secret rares have one version)
+        const mt=r[3].match(/\/\s*(\d+)$/),fk=r[0]+'|'+r[1];if(lv.length<2&&mt&&+m[1]<=+mt[1]){const fi=FSI[fk];if(fi&&fi.cards&&fi.cards[+m[1]])for(const v of SIV(fi.cards[+m[1]].variants))vs.add(v);else if(!fi)(fneed[fk]||(fneed[fk]={loc:r[0],set:r[1],code:r[2]||'',total:+mt[1],nums:new Set()})).nums.add(+m[1])}}
+      for(const v of vs){if(/jumbo/i.test(v))continue;const key=[r[0],r[1],r[3],v].join('|');if(seen.has(key))continue;seen.add(key);const sp=AN.speciesOf(r[4]);
+        its.push({k:'f:'+key,f:fname,num:parseInt(r[3])||0,lab:`${r[1]} ${r[3]}`,name:r[4],en:r[4],sp,kind:sp?undefined:'t',setName:r[1],loc:r[0],variant:v,owned:own.has(key),spName:sp?D.en[sp-1]:''})}}
     if(new Set(its.map(x=>x.spName)).size>6)continue; // a whole-set folder (e.g. Base Set variants) lives in its set's binder
     const gkey=x=>`${x.spName||'Other'} · ${LN[x.loc]}`;
-    its.sort((a,c)=>gkey(a).localeCompare(gkey(c))||a.setName.localeCompare(c.setName)||a.num-c.num||a.variant.localeCompare(c.variant));
+    its.sort((a,c)=>gkey(a).localeCompare(gkey(c))||a.setName.localeCompare(c.setName)||a.num-c.num||BVO(a.variant)-BVO(c.variant)||a.variant.localeCompare(c.variant));
     for(const x of its){x.grp=grpOf(gkey(x));sc.push(x)}}
   for(const c of hits)sc.push({k:c.id,num:parseInt(c.num)||0,lab:`${c.set} ${c.num}`,name:c.name,en:c.name,sp:c.sp,kind:c.sp?undefined:'t',grp:grpOf('Hits · '+LN[c.loc]),setName:c.set,lbl:[c.label,c.set,c.num.split('/')[0]].filter(Boolean).join(' · ')});
+  loadFolderInfo(fneed);
   if(sc.length)B.showcase={sec:'Showcase',kind:'showcase',t:'Showcase',s:'Master sets and hits',items:sc,groups:sg,gl:'Start each Pokémon and the hits on a new page',def:{layout:'2x2',ppb:35,right:true,gennew:true}};
   // the complete-set boxes: one per language, set by set in number order
   for(const loc of ['en','jp']){const keys=[...AN.complete].filter(k=>AN.sets[k]&&AN.sets[k].loc===loc).sort((a,c)=>AN.sets[a].set.localeCompare(AN.sets[c].set));if(!keys.length)continue;
@@ -172,6 +185,9 @@ function boxInfo(it){if(it.tr)return {vars:it.tr,own:it.tr,miss:[],tot:0,got:0,p
       return {vars:[],own:[],miss:['?'],tot:1,got:0,pick:null,full:false,st:'',cls:'none',line:si?(si.found===false||si.error?'Not listed in Dex · lookup found nothing':'Not listed in Dex'):'Not listed in Dex · looking up…'}}
     return {vars:all,own,miss,tot,got:have_,pick:have_?1:null,full:!miss.length&&all.length>0,st:'',cls:have_?'t1':'none',line:''}}}
 // look up names for cards Dex has never listed (server only), one request per set
+// versions for master-set folder cards Dex never listed, one request per set; rebuild the showcase when they arrive
+function loadFolderInfo(need){if(Backend.mode!=='server')return;for(const [fk,q] of Object.entries(need)){if(FSI[fk])continue;FSI[fk]={pending:true};
+  Backend.setinfo({loc:q.loc,set:q.set,code:q.code,total:q.total,nums:[...q.nums]}).then(r=>{FSI[fk]=r&&r.found?r:{found:false};dynamic();if(cur==='showcase')keep(build)})}}
 function loadSetInfo(keys){for(const key of keys){if(SIREQ.has(key))continue;const s=AN.sets[key];if(!s)continue;
   const nums=[];for(let n=1;n<=s.total;n++)if(!((COLL.V||{})[key+'|'+n]||[]).length&&!(SETVAR[key+'#'+n]||[]).length)nums.push(n);
   SIREQ.add(key);if(!nums.length)continue;if(Backend.mode!=='server'){SETINFO[key]={found:false};continue}

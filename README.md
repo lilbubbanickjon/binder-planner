@@ -14,7 +14,7 @@ It mirrors how the cards are actually stored:
 |---|---|---|
 | National Dex · English / Japanese | 16-pocket binders | All 1,025 Pokémon |
 | Folder 1: Base · Jungle · Fossil<br>Folder 2: Rocket · Gym · Promos | 9-pocket top-loader folders, 324 pockets (36 pages) each | Fixed set lists in `pokedex.json`: Base Set, Jungle, Fossil, Team Rocket, Gym Heroes, Wizards Black Star Promos 1–53 plus Ancient Mew. Each set starts on a new page |
-| Showcase | 4-pocket top-loader binder | Each Pokémon's master set (a Dex folder such as **Master Set**: Krabby, Tatsugiri), then the hits: special-rare **Pokémon** that aren't the pick for a dex pocket. Trainers and energy aren't in it |
+| Showcase | 4-pocket top-loader binder | Each Pokémon's master set (a Dex folder such as **Master Set**: Krabby, Tatsugiri) with every version of each card, not just the one the folder lists: every version Dex lists, any you own, and, where Dex lists none, the versions TCGdex knows. Then the hits: special-rare **Pokémon** that aren't the pick for a dex pocket. Trainers and energy aren't in it |
 | Complete sets · English / Japanese box | Cardboard boxes, set by set | The sets you tick in Settings › Complete sets. Master sets: one of each version (normal, holo, reverse holo, ball and energy reverse holos; not promo stamps), listed per set in number order, no pages. The checklist is every version Dex lists for the card, owned or not. Special trainers and energy from the set sit behind it |
 | (pull lists) | Bulk boxes, EN and JP, by set | Every pull says where to go: *Bulk EN › Delta Reign*, or *Complete sets EN box* only if you have a spare |
 
